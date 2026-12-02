@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { ClassItem } from '../types/grade';
 import type { TodoItem, TodoList } from '../types/todo';
+import { AutoWidthInput } from './AutoWidthInput';
 import {
   calculateClassAverage,
   calculateOverallAverage,
@@ -192,7 +193,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <div className="flex-1 min-w-0">
                       {isEditing ? (
-                        <input
+                        <AutoWidthInput
                           type="text"
                           autoFocus
                           value={editingTodoTitle}
@@ -214,7 +215,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                             }
                             if (e.key === 'Escape') setEditingTodoId(null);
                           }}
-                          className="w-full text-xs font-semibold px-1.5 py-0.5 -mx-1.5 rounded-md bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                          className="text-xs font-semibold px-1.5 py-0.5 rounded-md bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                          wrapperClassName="-mx-1.5"
                         />
                       ) : (
                         <>

@@ -22,6 +22,7 @@ import {
   roundTo,
 } from '../utils/gradeCalculations';
 import { ConfirmModal } from './ConfirmModal';
+import { AutoWidthInput } from './AutoWidthInput';
 import { ManageWeightsModal } from './ManageWeightsModal';
 
 interface ClassDetailProps {
@@ -220,9 +221,9 @@ export const ClassDetail: React.FC<ClassDetailProps> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="flex-1">
             {/* Editable Class Name (Google Docs-style click-to-edit + auto-save on blur/Enter) */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               {isEditingClassName ? (
-                <input
+                <AutoWidthInput
                   type="text"
                   value={classNameInput}
                   onChange={(e) => setClassNameInput(e.target.value)}
@@ -232,7 +233,8 @@ export const ClassDetail: React.FC<ClassDetailProps> = ({
                     if (e.key === 'Escape') setIsEditingClassName(false);
                   }}
                   autoFocus
-                  className="w-full max-w-md px-3 py-1 -mx-3 text-2xl sm:text-3xl font-extrabold tracking-tight bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-xl text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+                  className="px-2 py-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-xl text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+                  wrapperClassName="-mx-2"
                 />
               ) : (
                 <h1
@@ -692,7 +694,7 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
           </div>
 
           {isEditingName ? (
-            <input
+            <AutoWidthInput
               type="text"
               value={nameInput}
               onChange={(e) => setNameInput(e.target.value)}
@@ -702,7 +704,8 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
                 if (e.key === 'Escape') setIsEditingName(false);
               }}
               autoFocus
-              className="w-full max-w-xs min-w-0 px-2 py-0.5 -mx-2 text-base font-bold bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-lg text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+              className="px-2 py-0.5 text-base font-bold bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-lg text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+              wrapperClassName="-mx-2 min-w-0"
             />
           ) : (
             <h3

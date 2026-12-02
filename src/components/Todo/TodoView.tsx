@@ -12,6 +12,7 @@ import {
   ArrowUpDown,
 } from 'lucide-react';
 import type { TodoItem, TodoList } from '../../types/todo';
+import { AutoWidthInput } from '../AutoWidthInput';
 
 interface TodoViewProps {
   lists: TodoList[];
@@ -887,7 +888,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                             </div>
                           </div>
                         ) : quickEditTodoId === todo.id ? (
-                          <input
+                          <AutoWidthInput
                             type="text"
                             autoFocus
                             value={quickEditTodoTitle}
@@ -897,7 +898,8 @@ export const TodoView: React.FC<TodoViewProps> = ({
                               if (e.key === 'Enter') handleSaveQuickEditTodo(todo);
                               if (e.key === 'Escape') setQuickEditTodoId(null);
                             }}
-                            className="w-full text-sm font-medium px-2 py-0.5 -mx-2 rounded-lg bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                            className="text-sm font-medium px-2 py-0.5 rounded-lg bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                            wrapperClassName="-mx-2"
                           />
                         ) : (
                           <div className="flex flex-wrap items-center gap-2">
@@ -1052,7 +1054,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                       style={{ backgroundColor: col.color }}
                     />
                     {editingListId === col.id ? (
-                      <input
+                      <AutoWidthInput
                         type="text"
                         autoFocus
                         value={editingListTitle}
@@ -1063,7 +1065,8 @@ export const TodoView: React.FC<TodoViewProps> = ({
                           if (e.key === 'Enter') handleSaveListTitle(col);
                           if (e.key === 'Escape') setEditingListId(null);
                         }}
-                        className="w-full min-w-0 font-bold text-base px-1.5 py-0.5 -mx-1.5 rounded-lg bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                        className="font-bold text-base px-1.5 py-0.5 rounded-lg bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                        wrapperClassName="-mx-1.5 min-w-0"
                         style={{ fontFamily: "'Google Sans', sans-serif" }}
                       />
                     ) : (
@@ -1279,7 +1282,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                 </div>
                               </div>
                             ) : quickEditTodoId === todo.id ? (
-                              <input
+                              <AutoWidthInput
                                 type="text"
                                 autoFocus
                                 value={quickEditTodoTitle}
@@ -1289,7 +1292,8 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                   if (e.key === 'Enter') handleSaveQuickEditTodo(todo);
                                   if (e.key === 'Escape') setQuickEditTodoId(null);
                                 }}
-                                className="w-full text-xs sm:text-sm font-medium px-1.5 py-0.5 -mx-1.5 rounded-md bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                                className="text-xs sm:text-sm font-medium px-1.5 py-0.5 rounded-md bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                                wrapperClassName="-mx-1.5"
                               />
                             ) : (
                               <p
