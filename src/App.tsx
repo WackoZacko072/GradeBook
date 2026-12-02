@@ -315,6 +315,55 @@ export const App: React.FC = () => {
     }
   }, [selectedClassId, selectedNoteId, activeTab]);
 
+  // Auto-delete completed To-Do items 10 seconds after being checked off
+  useEffect(() => {
+    const completedTodos = todos.filter((t) => t.completed);
+    if (completedTodos.length === 0) return;
+
+    const now = Date.now();
+    const expiredIds = new Set<string>();
+    const timers: number[] = [];
+
+    for (const todo of completedTodos) {
+      const completedAt = todo.completedAt ?? now;
+      const remaining = 10000 - (now - completedAt);
+      if (remaining <= 0) {
+        expiredIds.add(todo.id);
+      } else {
+        const timerId = window.setTimeout(() => {
+          setTodos((prev) => {
+            const target = prev.find((t) => t.id === todo.id);
+            if (!target || !target.completed) return prev;
+            const next = prev.filter((t) => t.id !== todo.id);
+            if (user) {
+              void saveUserTodos(user.uid, next);
+            } else {
+              saveGuestTodos(next);
+            }
+            return next;
+          });
+        }, remaining);
+        timers.push(timerId);
+      }
+    }
+
+    if (expiredIds.size > 0) {
+      setTodos((prev) => {
+        const next = prev.filter((t) => !expiredIds.has(t.id));
+        if (user) {
+          void saveUserTodos(user.uid, next);
+        } else {
+          saveGuestTodos(next);
+        }
+        return next;
+      });
+    }
+
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [todos, user]);
+
   // Active selected class
   const activeClass = classes.find((c) => c.id === selectedClassId) || null;
 
@@ -672,6 +721,7 @@ export const App: React.FC = () => {
                     onOpenAddClass={() => setIsAddModalOpen(true)}
                     onOpenAiAdvisor={(prompt) => handleOpenAiAdvisor(prompt)}
                     onToggleTodo={handleUpdateTodo}
+                    onDeleteTodo={handleDeleteTodo}
                     onOpenTodo={() => handleTabChange('todo')}
                     viewMode={viewMode}
                   />

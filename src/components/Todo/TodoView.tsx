@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Check,
   Plus,
@@ -89,6 +89,27 @@ export const TodoView: React.FC<TodoViewProps> = ({
   const [expandedDateCol, setExpandedDateCol] = useState<string | null>(null);
   const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [editingDate, setEditingDate] = useState('');
+  const [editingClassId, setEditingClassId] = useState('');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const hasCompletedTodos = todos.some((t) => t.completed);
+
+  useEffect(() => {
+    if (!hasCompletedTodos) return;
+    setNowMs(Date.now());
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 500);
+    return () => window.clearInterval(interval);
+  }, [hasCompletedTodos]);
+
+  const getSecondsUntilDelete = (todo: TodoItem): number | null => {
+    if (!todo.completed) return null;
+    const completedAt = todo.completedAt ?? nowMs;
+    const remainingMs = Math.max(0, 10000 - (nowMs - completedAt));
+    return Math.max(1, Math.ceil(remainingMs / 1000));
+  };
 
   // Add To-Do List form state
   const [isAddingList, setIsAddingList] = useState(false);
@@ -153,13 +174,22 @@ export const TodoView: React.FC<TodoViewProps> = ({
   const handleStartEdit = (todo: TodoItem) => {
     setEditingTodoId(todo.id);
     setEditingTitle(todo.title);
+    setEditingDate(todo.dueDate || '');
+    setEditingClassId(todo.classId);
   };
 
   const handleSaveEdit = (todo: TodoItem) => {
     const trimmed = editingTitle.trim();
-    if (trimmed && trimmed !== todo.title) {
-      onUpdateTodo({ ...todo, title: trimmed });
+    if (!trimmed) {
+      setEditingTodoId(null);
+      return;
     }
+    onUpdateTodo({
+      ...todo,
+      title: trimmed,
+      dueDate: editingDate || undefined,
+      classId: editingClassId || todo.classId,
+    });
     setEditingTodoId(null);
   };
 
@@ -772,7 +802,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
 
                       <div className="flex-1 min-w-0">
                         {isEditing ? (
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                             <input
                               type="text"
                               autoFocus
@@ -782,69 +812,106 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                 if (e.key === 'Enter') handleSaveEdit(todo);
                                 if (e.key === 'Escape') setEditingTodoId(null);
                               }}
-                              onBlur={() => handleSaveEdit(todo)}
-                              className="w-full text-sm px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                              className="flex-1 min-w-0 text-sm px-2.5 py-1.5 rounded-lg bg-slate-50 dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
                             />
-                            <button
-                              type="button"
-                              onClick={() => setEditingTodoId(null)}
-                              className="p-1 text-slate-400 hover:text-slate-600"
-                            >
-                              <X className="w-4 h-4" />
-                            </button>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <select
+                                value={editingClassId}
+                                onChange={(e) => setEditingClassId(e.target.value)}
+                                aria-label="Change list"
+                                className="text-xs px-2 py-1.5 rounded-lg bg-slate-50 dark:bg-[#121314] border border-slate-200 dark:border-[#2c2e33] text-slate-700 dark:text-[#e8eaed] focus:outline-hidden"
+                              >
+                                {lists.map((l) => (
+                                  <option key={l.id} value={l.id} className="dark:bg-[#18191b]">
+                                    {l.name}
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="date"
+                                value={editingDate}
+                                onChange={(e) => setEditingDate(e.target.value)}
+                                className="text-xs px-2 py-1 rounded-lg bg-slate-50 dark:bg-[#121314] border border-slate-200 dark:border-[#2c2e33] text-slate-700 dark:text-[#e8eaed] focus:outline-hidden"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => handleSaveEdit(todo)}
+                                className="p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white cursor-pointer"
+                                title="Save changes"
+                              >
+                                <Check className="w-3.5 h-3.5 stroke-[2.5]" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingTodoId(null)}
+                                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-[#e8eaed] hover:bg-slate-100 dark:hover:bg-[#202123] cursor-pointer"
+                                title="Cancel"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
                           </div>
                         ) : (
-                          <p
-                            onDoubleClick={() => handleStartEdit(todo)}
-                            className={`text-sm leading-snug break-words ${
-                              todo.completed
-                                ? 'line-through text-slate-400 dark:text-[#80868b]'
-                                : 'text-slate-800 dark:text-[#e8eaed] font-medium'
-                            }`}
-                          >
-                            {todo.title}
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p
+                              onDoubleClick={() => handleStartEdit(todo)}
+                              className={`text-sm leading-snug break-words ${
+                                todo.completed
+                                  ? 'line-through text-slate-400 dark:text-[#80868b]'
+                                  : 'text-slate-800 dark:text-[#e8eaed] font-medium'
+                              }`}
+                            >
+                              {todo.title}
+                            </p>
+                            {todo.completed && (
+                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
+                                Deleting in {getSecondsUntilDelete(todo)}s
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
 
                       {/* List Pill & Due Date */}
-                      <div className="flex items-center gap-2 flex-shrink-0">
-                        {parentList && (
-                          <span
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                            style={{
-                              backgroundColor: `${accent}15`,
-                              color: accent,
-                            }}
-                          >
+                      {!isEditing && (
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {parentList && (
                             <span
-                              className="w-1.5 h-1.5 rounded-full"
-                              style={{ backgroundColor: accent }}
-                            />
-                            <span className="max-w-[120px] truncate">{parentList.name}</span>
-                          </span>
-                        )}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                              style={{
+                                backgroundColor: `${accent}15`,
+                                color: accent,
+                              }}
+                            >
+                              <span
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{ backgroundColor: accent }}
+                              />
+                              <span className="max-w-[120px] truncate">{parentList.name}</span>
+                            </span>
+                          )}
 
-                        {dueInfo && (
-                          <span
-                            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
-                              todo.completed
-                                ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
-                                : dueInfo.isOverdue
-                                ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
-                                : dueInfo.isToday
-                                ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
-                                : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
-                            }`}
-                          >
-                            <Calendar className="w-3 h-3" />
-                            {dueInfo.text}
-                          </span>
-                        )}
-                      </div>
+                          {dueInfo && (
+                            <span
+                              className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg ${
+                                todo.completed
+                                  ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
+                                  : dueInfo.isOverdue
+                                  ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                                  : dueInfo.isToday
+                                  ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
+                                  : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
+                              }`}
+                            >
+                              <Calendar className="w-3 h-3" />
+                              {dueInfo.text}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {!isEditing && (
-                        <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+                        <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity flex-shrink-0">
                           <button
                             type="button"
                             onClick={() => handleStartEdit(todo)}
@@ -1103,7 +1170,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                           {/* Task Title + Due Date */}
                           <div className="flex-1 min-w-0">
                             {isEditing ? (
-                              <div className="flex items-center gap-1">
+                              <div className="space-y-1.5">
                                 <input
                                   type="text"
                                   autoFocus
@@ -1113,16 +1180,32 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                     if (e.key === 'Enter') handleSaveEdit(todo);
                                     if (e.key === 'Escape') setEditingTodoId(null);
                                   }}
-                                  onBlur={() => handleSaveEdit(todo)}
-                                  className="w-full text-xs sm:text-sm px-2 py-0.5 rounded-md bg-slate-50 dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                                  className="w-full text-xs sm:text-sm px-2 py-1 rounded-md bg-slate-50 dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
                                 />
-                                <button
-                                  type="button"
-                                  onClick={() => setEditingTodoId(null)}
-                                  className="p-0.5 text-slate-400 hover:text-slate-600"
-                                >
-                                  <X className="w-3.5 h-3.5" />
-                                </button>
+                                <div className="flex items-center justify-between gap-1">
+                                  <input
+                                    type="date"
+                                    value={editingDate}
+                                    onChange={(e) => setEditingDate(e.target.value)}
+                                    className="text-[11px] px-1.5 py-0.5 rounded-md bg-slate-50 dark:bg-[#121314] border border-slate-200 dark:border-[#2c2e33] text-slate-700 dark:text-[#e8eaed] focus:outline-hidden min-w-0 flex-1"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => handleSaveEdit(todo)}
+                                    className="p-1 rounded-md bg-blue-600 hover:bg-blue-700 text-white cursor-pointer flex-shrink-0"
+                                    title="Save changes"
+                                  >
+                                    <Check className="w-3 h-3 stroke-[2.5]" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditingTodoId(null)}
+                                    className="p-1 rounded-md text-slate-400 hover:text-slate-600 cursor-pointer flex-shrink-0"
+                                    title="Cancel"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
                               </div>
                             ) : (
                               <p
@@ -1137,29 +1220,36 @@ export const TodoView: React.FC<TodoViewProps> = ({
                               </p>
                             )}
 
-                            {dueInfo && !isEditing && (
-                              <div className="mt-1.5">
-                                <span
-                                  className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                                    todo.completed
-                                      ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
-                                      : dueInfo.isOverdue
-                                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
-                                      : dueInfo.isToday
-                                      ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
-                                      : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
-                                  }`}
-                                >
-                                  <Calendar className="w-2.5 h-2.5" />
-                                  {dueInfo.text}
-                                </span>
+                            {!isEditing && (dueInfo || todo.completed) && (
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                {dueInfo && (
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                                      todo.completed
+                                        ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
+                                        : dueInfo.isOverdue
+                                        ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                                        : dueInfo.isToday
+                                        ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
+                                        : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
+                                    }`}
+                                  >
+                                    <Calendar className="w-2.5 h-2.5" />
+                                    {dueInfo.text}
+                                  </span>
+                                )}
+                                {todo.completed && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
+                                    Deleting in {getSecondsUntilDelete(todo)}s
+                                  </span>
+                                )}
                               </div>
                             )}
                           </div>
 
-                          {/* Hover Actions */}
+                          {/* Edit & Delete Actions */}
                           {!isEditing && (
-                            <div className="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+                            <div className="flex items-center gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity flex-shrink-0">
                               <button
                                 type="button"
                                 onClick={() => handleStartEdit(todo)}

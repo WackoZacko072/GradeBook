@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Plus,
   BookOpen,
@@ -8,6 +8,9 @@ import {
   CheckSquare,
   Check,
   Calendar,
+  Edit2,
+  Trash2,
+  X,
 } from 'lucide-react';
 import type { ClassItem } from '../types/grade';
 import type { TodoItem, TodoList } from '../types/todo';
@@ -27,6 +30,7 @@ interface DashboardProps {
   onOpenAddClass: () => void;
   onOpenAiAdvisor?: (prompt?: string) => void;
   onToggleTodo?: (todo: TodoItem) => void;
+  onDeleteTodo?: (id: string) => void;
   onOpenTodo?: () => void;
   viewMode?: 'grid' | 'list';
 }
@@ -39,9 +43,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onOpenAddClass,
   onOpenAiAdvisor: _onOpenAiAdvisor,
   onToggleTodo,
+  onDeleteTodo,
   onOpenTodo,
   viewMode = 'grid',
 }) => {
+  const [editingTodoId, setEditingTodoId] = useState<string | null>(null);
+  const [editingTodoTitle, setEditingTodoTitle] = useState('');
   // Overall calculations across all classes
   const overallCalc = calculateOverallAverage(classes);
   const gpaInfo = calculateCumulativeGPA(classes);
@@ -159,10 +166,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
               upcomingTodos.map((todo) => {
                 const parentList = listById.get(todo.classId);
                 const accent = parentList?.color || '#2563EB';
+                const isEditing = editingTodoId === todo.id;
                 return (
                   <div
                     key={todo.id}
-                    className="flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#202123] transition-colors"
+                    className="group flex items-center gap-2.5 px-2 py-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-[#202123] transition-colors"
                   >
                     <button
                       type="button"
@@ -184,21 +192,89 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </button>
 
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-slate-800 dark:text-[#e8eaed] truncate">
-                        {todo.title}
-                      </p>
-                      {parentList && (
-                        <span className="text-[10px] text-slate-400 dark:text-[#9aa0a6] truncate block">
-                          {parentList.name}
-                        </span>
+                      {isEditing ? (
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="text"
+                            autoFocus
+                            value={editingTodoTitle}
+                            onChange={(e) => setEditingTodoTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                const trimmed = editingTodoTitle.trim();
+                                if (trimmed) onToggleTodo?.({ ...todo, title: trimmed });
+                                setEditingTodoId(null);
+                              }
+                              if (e.key === 'Escape') setEditingTodoId(null);
+                            }}
+                            className="w-full text-xs px-2 py-0.5 rounded-md bg-white dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const trimmed = editingTodoTitle.trim();
+                              if (trimmed) onToggleTodo?.({ ...todo, title: trimmed });
+                              setEditingTodoId(null);
+                            }}
+                            className="p-0.5 text-blue-600 hover:text-blue-700 cursor-pointer"
+                            title="Save"
+                          >
+                            <Check className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingTodoId(null)}
+                            className="p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
+                            title="Cancel"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="text-xs font-semibold text-slate-800 dark:text-[#e8eaed] truncate">
+                            {todo.title}
+                          </p>
+                          {parentList && (
+                            <span className="text-[10px] text-slate-400 dark:text-[#9aa0a6] truncate block">
+                              {parentList.name}
+                            </span>
+                          )}
+                        </>
                       )}
                     </div>
 
-                    {todo.dueDate && (
+                    {!isEditing && todo.dueDate && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5] flex-shrink-0">
                         <Calendar className="w-2.5 h-2.5" />
                         {todo.dueDate}
                       </span>
+                    )}
+
+                    {!isEditing && (
+                      <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity flex-shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingTodoId(todo.id);
+                            setEditingTodoTitle(todo.title);
+                          }}
+                          className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-[#8ab4f8] rounded-md cursor-pointer"
+                          title="Edit task"
+                        >
+                          <Edit2 className="w-3 h-3" />
+                        </button>
+                        {onDeleteTodo && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteTodo(todo.id)}
+                            className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md cursor-pointer"
+                            title="Delete task"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 );
