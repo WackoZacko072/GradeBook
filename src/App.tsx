@@ -79,6 +79,8 @@ export const App: React.FC = () => {
   // Notebook notes state (legacy fallback)
   const [notes, setNotes] = useState<NoteItem[]>(() => getInitialNotes());
   const [selectedNoteId, setSelectedNoteId] = useState<string | null>(null);
+  const [selectedNotebookClassId, setSelectedNotebookClassId] = useState<string | null>(null);
+  const [selectedSourceId, setSelectedSourceId] = useState<string | null>(null);
 
   // Sources Hub state (replaces notetaking)
   const [sources, setSources] = useState<NoteSource[]>(() => getInitialSources());
@@ -620,6 +622,7 @@ export const App: React.FC = () => {
           chatSessions={chatSessions}
           selectedClassId={selectedClassId}
           selectedNoteId={selectedNoteId}
+          selectedNotebookClassId={selectedNotebookClassId}
           selectedChatSessionId={currentChatSessionId}
           onSelectOverview={() => {
             setSlideDirection('left');
@@ -635,6 +638,17 @@ export const App: React.FC = () => {
             setSlideDirection(id ? 'right' : 'left');
             setActiveTab('notebook');
             setSelectedNoteId(id);
+          }}
+          onSelectNotebookClass={(classId) => {
+            setSlideDirection(classId ? 'right' : 'left');
+            setActiveTab('notebook');
+            setSelectedNotebookClassId(classId);
+          }}
+          onSelectSource={(sourceId, classId) => {
+            setSlideDirection('right');
+            setActiveTab('notebook');
+            setSelectedNotebookClassId(classId || 'unassigned');
+            setSelectedSourceId(sourceId);
           }}
           onSelectChatSession={(id) => {
             setCurrentChatSessionId(id);
@@ -686,6 +700,10 @@ export const App: React.FC = () => {
                   <NotebookView
                     sources={sources}
                     classes={classes}
+                    selectedClassId={selectedNotebookClassId}
+                    onSelectClass={setSelectedNotebookClassId}
+                    selectedSourceId={selectedSourceId}
+                    onClearSelectedSource={() => setSelectedSourceId(null)}
                     onAddSource={handleAddSource}
                     onUpdateSource={handleUpdateSource}
                     onDeleteSource={handleDeleteSource}

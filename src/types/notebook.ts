@@ -7,6 +7,7 @@ export interface NoteSource {
   classId?: string;
   className?: string;
   extractedWordCount?: number;
+  hasPdfFile?: boolean;
   addedAt: number;
 }
 

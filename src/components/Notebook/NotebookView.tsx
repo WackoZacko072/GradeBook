@@ -7,6 +7,10 @@ interface NotebookViewProps {
   sources?: NoteSource[];
   notes?: NoteItem[];
   classes?: ClassItem[];
+  selectedClassId?: string | null;
+  onSelectClass?: (classId: string | null) => void;
+  selectedSourceId?: string | null;
+  onClearSelectedSource?: () => void;
   selectedNoteId?: string | null;
   onSelectNote?: (noteId: string | null) => void;
   onAddNote?: (newNote: NoteItem) => void;
@@ -22,6 +26,10 @@ interface NotebookViewProps {
 export const NotebookView: React.FC<NotebookViewProps> = ({
   sources = [],
   classes = [],
+  selectedClassId = null,
+  onSelectClass,
+  selectedSourceId = null,
+  onClearSelectedSource,
   onAddSource,
   onUpdateSource,
   onDeleteSource,
@@ -32,6 +40,10 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
     <SourcesLibrary
       sources={sources}
       classes={classes}
+      selectedClassId={selectedClassId}
+      onSelectClass={onSelectClass}
+      selectedSourceId={selectedSourceId}
+      onClearSelectedSource={onClearSelectedSource}
       onAddSource={onAddSource}
       onUpdateSource={onUpdateSource}
       onDeleteSource={onDeleteSource}

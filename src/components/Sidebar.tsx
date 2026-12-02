@@ -28,10 +28,13 @@ interface SidebarProps {
   chatSessions?: ChatSession[];
   selectedClassId: string | null;
   selectedNoteId?: string | null;
+  selectedNotebookClassId?: string | null;
   selectedChatSessionId?: string | null;
   onSelectOverview: () => void;
   onSelectClass: (id: string) => void;
   onSelectNote?: (id: string | null) => void;
+  onSelectNotebookClass?: (classId: string | null) => void;
+  onSelectSource?: (sourceId: string, classId?: string) => void;
   onSelectChatSession?: (id: string) => void;
   onOpenAddClass: () => void;
   onCreateNote?: () => void;
@@ -56,10 +59,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
   chatSessions = [],
   selectedClassId,
   selectedNoteId = null,
+  selectedNotebookClassId = null,
   selectedChatSessionId = null,
   onSelectOverview,
   onSelectClass,
   onSelectNote,
+  onSelectNotebookClass,
+  onSelectSource,
   onSelectChatSession,
   onOpenAddClass,
   onCreateNote: _onCreateNote,
@@ -101,7 +107,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onSelectOverview();
                 onMobileClose?.();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
                 activeTab === 'gradebook' && selectedClassId === null
                   ? 'bg-[#EBF2FE] dark:bg-[#8ab4f8]/15 text-[#2563EB] dark:text-[#8ab4f8] shadow-2xs font-bold'
                   : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
@@ -111,15 +117,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <BookOpen className="w-4 h-4 text-blue-600 dark:text-[#8ab4f8]" />
                 <span>Gradebook</span>
               </div>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold transition-colors ${
-                  activeTab === 'gradebook' && selectedClassId === null
-                    ? 'bg-blue-600 dark:bg-[#8ab4f8] text-white dark:text-[#0f0f10]'
-                    : 'bg-slate-200 dark:bg-[#202123] text-slate-600 dark:text-[#9aa0a6]'
-                }`}
-              >
-                {classes.length}
-              </span>
             </button>
 
             {/* Notebook Tab Button */}
@@ -128,10 +125,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
               onClick={() => {
                 onChangeTab('notebook');
                 onSelectNote?.(null);
+                onSelectNotebookClass?.(null);
                 onMobileClose?.();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
-                activeTab === 'notebook' && selectedNoteId === null
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
+                activeTab === 'notebook' && selectedNoteId === null && selectedNotebookClassId === null
                   ? 'bg-[#EEF2FF] dark:bg-[#c58af9]/15 text-[#4F46E5] dark:text-[#c58af9] shadow-2xs font-bold'
                   : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
               }`}
@@ -140,15 +138,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <BookMarked className="w-4 h-4 text-indigo-600 dark:text-[#c58af9]" />
                 <span>Notebook</span>
               </div>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold transition-colors ${
-                  activeTab === 'notebook' && selectedNoteId === null
-                    ? 'bg-indigo-600 dark:bg-[#c58af9] text-white dark:text-[#0f0f10]'
-                    : 'bg-slate-200 dark:bg-[#202123] text-slate-600 dark:text-[#9aa0a6]'
-                }`}
-              >
-                {sources.length}
-              </span>
             </button>
 
             {/* To-Do Tab Button */}
@@ -158,7 +147,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onChangeTab('todo');
                 onMobileClose?.();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
                 activeTab === 'todo'
                   ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 shadow-2xs font-bold'
                   : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
@@ -168,15 +157,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>To-Do</span>
               </div>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold transition-colors ${
-                  activeTab === 'todo'
-                    ? 'bg-emerald-600 dark:bg-emerald-400 text-white dark:text-[#0f0f10]'
-                    : 'bg-slate-200 dark:bg-[#202123] text-slate-600 dark:text-[#9aa0a6]'
-                }`}
-              >
-                {todos.filter((t) => !t.completed).length}
-              </span>
             </button>
 
             {/* Gemini Tab Button (same format as Gradebook, Notebook, To-Do) */}
@@ -187,7 +167,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenSlateAi?.();
                 onMobileClose?.();
               }}
-              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
+              className={`w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
                 activeTab === 'gemini'
                   ? 'bg-[#EBF2FE] dark:bg-[#8ab4f8]/15 text-[#2563EB] dark:text-[#8ab4f8] shadow-2xs font-bold'
                   : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
@@ -201,15 +181,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 />
                 <span>Gemini</span>
               </div>
-              <span
-                className={`text-xs px-2 py-0.5 rounded-full font-bold transition-colors ${
-                  activeTab === 'gemini'
-                    ? 'bg-blue-600 dark:bg-[#8ab4f8] text-white dark:text-[#0f0f10]'
-                    : 'bg-slate-200 dark:bg-[#202123] text-slate-600 dark:text-[#9aa0a6]'
-                }`}
-              >
-                {chatSessions.length}
-              </span>
             </button>
           </div>
         </div>
@@ -448,30 +419,111 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
 
             <div className="space-y-1 max-h-[45vh] overflow-y-auto pr-1">
-              {sources.length === 0 ? (
+              {classes.length === 0 && sources.length === 0 ? (
                 <div className="px-3 py-3 text-center bg-slate-100/60 dark:bg-[#18191b] rounded-xl border border-dashed border-slate-200 dark:border-[#26282a]">
-                  <p className="text-xs text-slate-500 dark:text-[#9aa0a6] font-medium">No sources uploaded yet</p>
+                  <p className="text-xs text-slate-500 dark:text-[#9aa0a6] font-medium">No notebooks yet</p>
                   <p className="text-[11px] text-slate-400 dark:text-[#80868b] mt-1">Upload PDFs or paste lecture notes</p>
                 </div>
               ) : (
-                sources.map((s) => {
-                  return (
-                    <div
-                      key={s.id}
-                      className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]"
-                    >
-                      <div className="flex items-center gap-2.5 truncate">
-                        <FileText className="w-4 h-4 text-indigo-500 dark:text-[#c58af9] flex-shrink-0" />
-                        <span className="truncate font-medium text-xs">{s.name || 'Untitled Source'}</span>
+                <>
+                  {classes.map((c) => {
+                    const isSelected = selectedNotebookClassId === c.id;
+                    const classSources = sources.filter((s) => s.classId === c.id);
+                    const dotColor = c.color || '#4F46E5';
+                    return (
+                      <div key={c.id} className="space-y-0.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onChangeTab('notebook');
+                            onSelectNotebookClass?.(c.id);
+                            onMobileClose?.();
+                          }}
+                          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer min-h-[40px] google-btn-press ${
+                            isSelected
+                              ? 'bg-white dark:bg-[#202123] text-indigo-700 dark:text-[#c58af9] font-semibold shadow-2xs border border-slate-200/80 dark:border-[#26282a]'
+                              : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123] font-medium'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 truncate">
+                            <span
+                              className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+                              style={{ backgroundColor: dotColor }}
+                            />
+                            <span className="truncate">{c.name}</span>
+                          </div>
+                          {classSources.length > 0 && (
+                            <span className="text-[10px] font-semibold text-slate-400 dark:text-[#80868b] flex-shrink-0">
+                              {classSources.length}
+                            </span>
+                          )}
+                        </button>
+
+                        {classSources.length > 0 && (
+                          <div className="pl-5 space-y-0.5">
+                            {classSources.map((s) => (
+                              <button
+                                key={s.id}
+                                type="button"
+                                onClick={() => {
+                                  onChangeTab('notebook');
+                                  onSelectSource?.(s.id, c.id);
+                                  onMobileClose?.();
+                                }}
+                                className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-600 dark:text-[#9aa0a6] hover:text-indigo-700 dark:hover:text-[#c58af9] hover:bg-slate-200/50 dark:hover:bg-[#202123] transition-colors cursor-pointer text-left"
+                                title={s.name}
+                              >
+                                <FileText className="w-3.5 h-3.5 text-indigo-500 dark:text-[#c58af9] flex-shrink-0" />
+                                <span className="truncate">{s.name || 'Untitled'}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                      {s.className && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-[#c58af9] flex-shrink-0">
-                          {s.className}
-                        </span>
-                      )}
+                    );
+                  })}
+
+                  {/* Unassigned PDFs / Notes if any */}
+                  {sources.some((s) => !s.classId) && (
+                    <div className="pt-2 space-y-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onChangeTab('notebook');
+                          onSelectNotebookClass?.('unassigned');
+                          onMobileClose?.();
+                        }}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-all cursor-pointer ${
+                          selectedNotebookClassId === 'unassigned'
+                            ? 'bg-white dark:bg-[#202123] text-indigo-700 dark:text-[#c58af9] font-semibold shadow-2xs border border-slate-200/80 dark:border-[#26282a]'
+                            : 'text-slate-600 dark:text-[#9aa0a6] hover:bg-slate-200/60 dark:hover:bg-[#202123] font-medium'
+                        }`}
+                      >
+                        <span className="truncate">Other Notes</span>
+                      </button>
+                      <div className="pl-5 space-y-0.5">
+                        {sources
+                          .filter((s) => !s.classId)
+                          .map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                onChangeTab('notebook');
+                                onSelectSource?.(s.id, 'unassigned');
+                                onMobileClose?.();
+                              }}
+                              className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs text-slate-600 dark:text-[#9aa0a6] hover:text-indigo-700 dark:hover:text-[#c58af9] hover:bg-slate-200/50 dark:hover:bg-[#202123] transition-colors cursor-pointer text-left"
+                              title={s.name}
+                            >
+                              <FileText className="w-3.5 h-3.5 text-indigo-500 dark:text-[#c58af9] flex-shrink-0" />
+                              <span className="truncate">{s.name || 'Untitled'}</span>
+                            </button>
+                          ))}
+                      </div>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
             </div>
           </div>

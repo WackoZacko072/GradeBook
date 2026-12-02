@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   FileText,
@@ -13,15 +13,21 @@ import {
   ChevronRight,
   BookOpen,
   FilePlus,
+  ExternalLink,
 } from 'lucide-react';
 import { ModalPortal } from '../ModalPortal';
 import type { NoteSource } from '../../types/notebook';
 import type { ClassItem } from '../../types/grade';
 import { extractTextFromPdf } from '../../utils/pdfExtractor';
+import { savePdfBlob, getPdfBlob, deletePdfBlob } from '../../utils/pdfFileStore';
 
 interface SourcesLibraryProps {
   sources: NoteSource[];
   classes: ClassItem[];
+  selectedClassId?: string | null;
+  onSelectClass?: (classId: string | null) => void;
+  selectedSourceId?: string | null;
+  onClearSelectedSource?: () => void;
   onAddSource: (source: NoteSource) => void;
   onUpdateSource: (source: NoteSource) => void;
   onDeleteSource: (sourceId: string) => void;
@@ -32,12 +38,25 @@ interface SourcesLibraryProps {
 export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
   sources,
   classes,
+  selectedClassId = null,
+  onSelectClass,
+  selectedSourceId = null,
+  onClearSelectedSource,
   onAddSource,
   onDeleteSource,
   onAddClass,
 }) => {
   // Navigation: null = show class cards grid; string = active class notebook library
-  const [activeClassId, setActiveClassId] = useState<string | null>(null);
+  const [activeClassId, setActiveClassIdState] = useState<string | null>(selectedClassId);
+
+  const setActiveClassId = (nextId: string | null) => {
+    setActiveClassIdState(nextId);
+    onSelectClass?.(nextId);
+  };
+
+  useEffect(() => {
+    setActiveClassIdState(selectedClassId);
+  }, [selectedClassId]);
 
   // Search filter inside active class library
   const [searchQuery, setSearchQuery] = useState('');
@@ -52,9 +71,55 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
   const [newClassName, setNewClassName] = useState('');
   const [newClassColor, setNewClassColor] = useState('#2563EB');
 
-  // Preview extracted content modal state
+  // Preview PDF / Note viewer modal state
   const [previewingSource, setPreviewingSource] = useState<NoteSource | null>(null);
+  const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
+  const [isLoadingPdf, setIsLoadingPdf] = useState(false);
   const [copiedPreview, setCopiedPreview] = useState(false);
+
+  // Open a source directly when clicked from the Sidebar
+  useEffect(() => {
+    if (!selectedSourceId) return;
+    const target = sources.find((s) => s.id === selectedSourceId);
+    if (target) {
+      setActiveClassIdState(target.classId || 'unassigned');
+      setPreviewingSource(target);
+    }
+    onClearSelectedSource?.();
+  }, [selectedSourceId, sources, onClearSelectedSource]);
+
+  // Load original PDF blob from IndexedDB when viewing a PDF source
+  useEffect(() => {
+    let cancelled = false;
+    let createdUrl: string | null = null;
+
+    if (!previewingSource || previewingSource.type !== 'pdf') {
+      setPdfObjectUrl(null);
+      setIsLoadingPdf(false);
+      return;
+    }
+
+    setIsLoadingPdf(true);
+    setPdfObjectUrl(null);
+
+    getPdfBlob(previewingSource.id).then((blob) => {
+      if (cancelled) return;
+      if (blob) {
+        createdUrl = URL.createObjectURL(blob);
+        setPdfObjectUrl(createdUrl);
+      } else {
+        setPdfObjectUrl(null);
+      }
+      setIsLoadingPdf(false);
+    });
+
+    return () => {
+      cancelled = true;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [previewingSource]);
 
   // Delete source confirmation state
   const [sourceToDelete, setSourceToDelete] = useState<NoteSource | null>(null);
@@ -110,22 +175,32 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
         const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
 
         if (isPdf) {
-          extractedText = await extractTextFromPdf(file);
+          try {
+            extractedText = await extractTextFromPdf(file);
+          } catch {
+            extractedText = '';
+          }
         } else {
           extractedText = await file.text();
           extractedText = extractedText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, ' ').trim();
         }
 
-        if (extractedText && extractedText.trim().length > 0) {
+        if (isPdf || (extractedText && extractedText.trim().length > 0)) {
+          const sourceId = `source_${Date.now()}_${i}_${Math.random().toString(36).substring(2, 6)}`;
+          if (isPdf) {
+            await savePdfBlob(sourceId, file);
+          }
+
           const newSource: NoteSource = {
-            id: `source_${Date.now()}_${i}_${Math.random().toString(36).substring(2, 6)}`,
+            id: sourceId,
             name: file.name,
             type: isPdf ? 'pdf' : 'file',
-            content: extractedText,
+            content: extractedText || '',
             fileSize: formatFileSize(file.size),
             classId: activeClass?.id,
             className: activeClass?.name,
-            extractedWordCount: countWords(extractedText),
+            extractedWordCount: countWords(extractedText || ''),
+            hasPdfFile: isPdf,
             addedAt: Date.now(),
           };
 
@@ -538,14 +613,14 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
                       <span>{size}</span>
                     </div>
 
-                    {/* Small text: view extracted content */}
+                    {/* Open PDF / Open Note */}
                     <div className="pt-2 border-t border-slate-100 dark:border-[#26282a]">
                       <button
                         type="button"
                         onClick={() => setPreviewingSource(source)}
-                        className="text-xs text-blue-600 dark:text-[#8ab4f8] hover:underline cursor-pointer font-medium"
+                        className="text-xs text-blue-600 dark:text-[#8ab4f8] hover:underline cursor-pointer font-semibold"
                       >
-                        view extracted content
+                        {source.type === 'pdf' ? 'Open PDF' : 'Open Note'}
                       </button>
                     </div>
                   </div>
@@ -713,36 +788,50 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
       </ModalPortal>
 
       {/* ===================================================================== */}
-      {/* PREVIEW EXTRACTED CONTENT MODAL                                       */}
+      {/* PDF / NOTE DOCUMENT VIEWER MODAL                                      */}
       {/* ===================================================================== */}
       <ModalPortal
         isOpen={!!previewingSource}
         onClose={() => setPreviewingSource(null)}
-        maxWidth="max-w-4xl"
+        maxWidth={previewingSource?.type === 'pdf' && pdfObjectUrl ? 'max-w-5xl' : 'max-w-4xl'}
       >
         {previewingSource && (
           <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
-            <div className="p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5 flex-shrink-0">
-              <div>
+            <div className="p-4 sm:p-5 border-b border-slate-100 dark:border-white/10 flex items-center justify-between bg-slate-50/70 dark:bg-white/5 flex-shrink-0">
+              <div className="min-w-0 pr-3">
                 <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-[#e8eaed] truncate max-w-md">
                   {previewingSource.name}
                 </h3>
                 <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-[#9aa0a6] mt-0.5">
                   <span className="uppercase font-bold">{previewingSource.type}</span>
-                  {previewingSource.className && <span>&bull; Class: {previewingSource.className}</span>}
-                  <span>&bull; {countWords(previewingSource.content).toLocaleString()} words</span>
+                  {previewingSource.className && <span>&bull; {previewingSource.className}</span>}
+                  {previewingSource.fileSize && <span>&bull; {previewingSource.fileSize}</span>}
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleCopyPreview}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-[#26282a] hover:bg-slate-200 dark:hover:bg-[#26282a] text-slate-700 dark:text-[#e8eaed] rounded-xl text-xs font-bold transition-colors cursor-pointer"
-                >
-                  {copiedPreview ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedPreview ? 'Copied!' : 'Copy Text'}</span>
-                </button>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                {previewingSource.type === 'pdf' && pdfObjectUrl && (
+                  <a
+                    href={pdfObjectUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span>Open in New Tab</span>
+                  </a>
+                )}
+
+                {previewingSource.type !== 'pdf' && (
+                  <button
+                    type="button"
+                    onClick={handleCopyPreview}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-[#26282a] hover:bg-slate-200 dark:hover:bg-[#26282a] text-slate-700 dark:text-[#e8eaed] rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    {copiedPreview ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedPreview ? 'Copied!' : 'Copy Note'}</span>
+                  </button>
+                )}
 
                 <button
                   type="button"
@@ -754,9 +843,36 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
               </div>
             </div>
 
-            <div className="p-5 sm:p-7 overflow-y-auto flex-1 font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-[#e8eaed] whitespace-pre-wrap select-text">
-              {previewingSource.content}
-            </div>
+            {previewingSource.type === 'pdf' ? (
+              isLoadingPdf ? (
+                <div className="flex-1 flex items-center justify-center py-20 text-sm text-slate-500 dark:text-[#9aa0a6]">
+                  Loading PDF document...
+                </div>
+              ) : pdfObjectUrl ? (
+                <div className="flex-1 min-h-0 bg-slate-100 dark:bg-[#0f0f10]">
+                  <iframe
+                    src={pdfObjectUrl}
+                    title={previewingSource.name}
+                    className="w-full h-[72vh] border-0 bg-white"
+                  />
+                </div>
+              ) : (
+                <div className="p-5 sm:p-7 overflow-y-auto flex-1 space-y-4">
+                  <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 text-xs text-amber-800 dark:text-amber-200">
+                    The original PDF file isn&apos;t cached on this device yet. Re-upload this PDF to view the full document directly.
+                  </div>
+                  {previewingSource.content && (
+                    <div className="font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-[#e8eaed] whitespace-pre-wrap select-text">
+                      {previewingSource.content}
+                    </div>
+                  )}
+                </div>
+              )
+            ) : (
+              <div className="p-5 sm:p-7 overflow-y-auto flex-1 font-mono text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-[#e8eaed] whitespace-pre-wrap select-text">
+                {previewingSource.content}
+              </div>
+            )}
 
             <div className="p-4 sm:p-5 border-t border-slate-100 dark:border-[#26282a] bg-slate-50/70 dark:bg-[#242526] flex items-center justify-between flex-shrink-0">
               <span className="text-xs text-slate-400 dark:text-[#9aa0a6]">
@@ -807,6 +923,7 @@ export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  void deletePdfBlob(sourceToDelete.id);
                   onDeleteSource(sourceToDelete.id);
                   setSourceToDelete(null);
                 }}
