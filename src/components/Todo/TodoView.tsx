@@ -83,7 +83,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   onClearCompleted,
 }) => {
   const [filter, setFilter] = useState<FilterMode>('all');
-  const [listSort, setListSort] = useState<ListSortMode>('manual');
+  const [listSort, setListSort] = useState<ListSortMode>('due_asc');
   const [unifiedDraftTitle, setUnifiedDraftTitle] = useState('');
   const [unifiedDraftDate, setUnifiedDraftDate] = useState('');
   const [unifiedSelectedListId, setUnifiedSelectedListId] = useState<string>('');
