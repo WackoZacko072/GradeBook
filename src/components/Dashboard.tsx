@@ -10,7 +10,6 @@ import {
   Calendar,
   Edit2,
   Trash2,
-  X,
 } from 'lucide-react';
 import type { ClassItem } from '../types/grade';
 import type { TodoItem, TodoList } from '../types/todo';
@@ -193,46 +192,40 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
                     <div className="flex-1 min-w-0">
                       {isEditing ? (
-                        <div className="flex items-center gap-1">
-                          <input
-                            type="text"
-                            autoFocus
-                            value={editingTodoTitle}
-                            onChange={(e) => setEditingTodoTitle(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                const trimmed = editingTodoTitle.trim();
-                                if (trimmed) onToggleTodo?.({ ...todo, title: trimmed });
-                                setEditingTodoId(null);
-                              }
-                              if (e.key === 'Escape') setEditingTodoId(null);
-                            }}
-                            className="w-full text-xs px-2 py-0.5 rounded-md bg-white dark:bg-[#121314] border border-blue-500 text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
+                        <input
+                          type="text"
+                          autoFocus
+                          value={editingTodoTitle}
+                          onChange={(e) => setEditingTodoTitle(e.target.value)}
+                          onBlur={() => {
+                            const trimmed = editingTodoTitle.trim();
+                            if (trimmed && trimmed !== todo.title) {
+                              onToggleTodo?.({ ...todo, title: trimmed });
+                            }
+                            setEditingTodoId(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
                               const trimmed = editingTodoTitle.trim();
-                              if (trimmed) onToggleTodo?.({ ...todo, title: trimmed });
+                              if (trimmed && trimmed !== todo.title) {
+                                onToggleTodo?.({ ...todo, title: trimmed });
+                              }
                               setEditingTodoId(null);
-                            }}
-                            className="p-0.5 text-blue-600 hover:text-blue-700 cursor-pointer"
-                            title="Save"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingTodoId(null)}
-                            className="p-0.5 text-slate-400 hover:text-slate-600 cursor-pointer"
-                            title="Cancel"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            }
+                            if (e.key === 'Escape') setEditingTodoId(null);
+                          }}
+                          className="w-full text-xs font-semibold px-1.5 py-0.5 -mx-1.5 rounded-md bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                        />
                       ) : (
                         <>
-                          <p className="text-xs font-semibold text-slate-800 dark:text-[#e8eaed] truncate">
+                          <p
+                            onClick={() => {
+                              setEditingTodoId(todo.id);
+                              setEditingTodoTitle(todo.title);
+                            }}
+                            title="Click to edit title"
+                            className="text-xs font-semibold text-slate-800 dark:text-[#e8eaed] truncate cursor-text rounded-md px-1 py-0.5 -mx-1 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors"
+                          >
                             {todo.title}
                           </p>
                           {parentList && (

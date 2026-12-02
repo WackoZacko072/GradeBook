@@ -18,6 +18,7 @@ interface TodoViewProps {
   todos: TodoItem[];
   viewMode?: 'grid' | 'list';
   onAddList: (list: TodoList) => void;
+  onUpdateList?: (list: TodoList) => void;
   onDeleteList: (listId: string) => void;
   onReorderLists: (newLists: TodoList[]) => void;
   onAddTodo: (todo: TodoItem) => void;
@@ -71,6 +72,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   todos,
   viewMode = 'grid',
   onAddList,
+  onUpdateList,
   onDeleteList,
   onReorderLists,
   onAddTodo,
@@ -91,6 +93,11 @@ export const TodoView: React.FC<TodoViewProps> = ({
   const [editingTitle, setEditingTitle] = useState('');
   const [editingDate, setEditingDate] = useState('');
   const [editingClassId, setEditingClassId] = useState('');
+  // Google-style quick inline title-only editing (click title -> edit -> blur/Enter auto-saves)
+  const [quickEditTodoId, setQuickEditTodoId] = useState<string | null>(null);
+  const [quickEditTodoTitle, setQuickEditTodoTitle] = useState('');
+  const [editingListId, setEditingListId] = useState<string | null>(null);
+  const [editingListTitle, setEditingListTitle] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const hasCompletedTodos = todos.some((t) => t.completed);
@@ -172,6 +179,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   };
 
   const handleStartEdit = (todo: TodoItem) => {
+    setQuickEditTodoId(null);
     setEditingTodoId(todo.id);
     setEditingTitle(todo.title);
     setEditingDate(todo.dueDate || '');
@@ -191,6 +199,33 @@ export const TodoView: React.FC<TodoViewProps> = ({
       classId: editingClassId || todo.classId,
     });
     setEditingTodoId(null);
+  };
+
+  const handleStartQuickEditTodo = (todo: TodoItem) => {
+    setEditingTodoId(null);
+    setQuickEditTodoId(todo.id);
+    setQuickEditTodoTitle(todo.title);
+  };
+
+  const handleSaveQuickEditTodo = (todo: TodoItem) => {
+    const trimmed = quickEditTodoTitle.trim();
+    if (trimmed && trimmed !== todo.title) {
+      onUpdateTodo({ ...todo, title: trimmed });
+    }
+    setQuickEditTodoId(null);
+  };
+
+  const handleStartEditListTitle = (list: TodoList) => {
+    setEditingListId(list.id);
+    setEditingListTitle(list.name);
+  };
+
+  const handleSaveListTitle = (list: TodoList) => {
+    const trimmed = editingListTitle.trim();
+    if (trimmed && trimmed !== list.name) {
+      onUpdateList?.({ ...list, name: trimmed });
+    }
+    setEditingListId(null);
   };
 
   // List Drag & Drop Handlers
@@ -851,11 +886,25 @@ export const TodoView: React.FC<TodoViewProps> = ({
                               </button>
                             </div>
                           </div>
+                        ) : quickEditTodoId === todo.id ? (
+                          <input
+                            type="text"
+                            autoFocus
+                            value={quickEditTodoTitle}
+                            onChange={(e) => setQuickEditTodoTitle(e.target.value)}
+                            onBlur={() => handleSaveQuickEditTodo(todo)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleSaveQuickEditTodo(todo);
+                              if (e.key === 'Escape') setQuickEditTodoId(null);
+                            }}
+                            className="w-full text-sm font-medium px-2 py-0.5 -mx-2 rounded-lg bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                          />
                         ) : (
                           <div className="flex flex-wrap items-center gap-2">
                             <p
-                              onDoubleClick={() => handleStartEdit(todo)}
-                              className={`text-sm leading-snug break-words ${
+                              onClick={() => handleStartQuickEditTodo(todo)}
+                              title="Click to edit title"
+                              className={`text-sm leading-snug break-words cursor-text rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors ${
                                 todo.completed
                                   ? 'line-through text-slate-400 dark:text-[#80868b]'
                                   : 'text-slate-800 dark:text-[#e8eaed] font-medium'
@@ -1002,12 +1051,34 @@ export const TodoView: React.FC<TodoViewProps> = ({
                       className="w-2.5 h-2.5 rounded-full flex-shrink-0"
                       style={{ backgroundColor: col.color }}
                     />
-                    <h2
-                      className="font-bold text-base text-slate-900 dark:text-[#e8eaed] truncate"
-                      style={{ fontFamily: "'Google Sans', sans-serif" }}
-                    >
-                      {col.name}
-                    </h2>
+                    {editingListId === col.id ? (
+                      <input
+                        type="text"
+                        autoFocus
+                        value={editingListTitle}
+                        onClick={(e) => e.stopPropagation()}
+                        onChange={(e) => setEditingListTitle(e.target.value)}
+                        onBlur={() => handleSaveListTitle(col)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleSaveListTitle(col);
+                          if (e.key === 'Escape') setEditingListId(null);
+                        }}
+                        className="w-full min-w-0 font-bold text-base px-1.5 py-0.5 -mx-1.5 rounded-lg bg-slate-100/90 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                        style={{ fontFamily: "'Google Sans', sans-serif" }}
+                      />
+                    ) : (
+                      <h2
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStartEditListTitle(col);
+                        }}
+                        title="Click to rename list"
+                        className="font-bold text-base text-slate-900 dark:text-[#e8eaed] truncate cursor-text rounded-lg px-1.5 py-0.5 -mx-1.5 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors"
+                        style={{ fontFamily: "'Google Sans', sans-serif" }}
+                      >
+                        {col.name}
+                      </h2>
+                    )}
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
                     <span
@@ -1207,10 +1278,24 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                   </button>
                                 </div>
                               </div>
+                            ) : quickEditTodoId === todo.id ? (
+                              <input
+                                type="text"
+                                autoFocus
+                                value={quickEditTodoTitle}
+                                onChange={(e) => setQuickEditTodoTitle(e.target.value)}
+                                onBlur={() => handleSaveQuickEditTodo(todo)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveQuickEditTodo(todo);
+                                  if (e.key === 'Escape') setQuickEditTodoId(null);
+                                }}
+                                className="w-full text-xs sm:text-sm font-medium px-1.5 py-0.5 -mx-1.5 rounded-md bg-slate-100/80 dark:bg-[#242628] border border-blue-500/80 dark:border-[#8ab4f8] text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
+                              />
                             ) : (
                               <p
-                                onDoubleClick={() => handleStartEdit(todo)}
-                                className={`text-xs sm:text-sm leading-snug break-words ${
+                                onClick={() => handleStartQuickEditTodo(todo)}
+                                title="Click to edit title"
+                                className={`text-xs sm:text-sm leading-snug break-words cursor-text rounded-md px-1.5 py-0.5 -mx-1.5 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors ${
                                   todo.completed
                                     ? 'line-through text-slate-400 dark:text-[#80868b]'
                                     : 'text-slate-800 dark:text-[#e8eaed] font-medium'

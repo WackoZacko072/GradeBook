@@ -498,6 +498,14 @@ export const App: React.FC = () => {
     });
   };
 
+  const handleUpdateTodoList = (updatedList: TodoList) => {
+    setTodoLists((prev) => {
+      const next = prev.map((l) => (l.id === updatedList.id ? updatedList : l));
+      persistTodoLists(next);
+      return next;
+    });
+  };
+
   const handleDeleteTodoList = (listId: string) => {
     setTodoLists((prev) => {
       const next = prev.filter((l) => l.id !== listId);
@@ -690,6 +698,7 @@ export const App: React.FC = () => {
                     todos={todos}
                     viewMode={todoViewMode}
                     onAddList={handleAddTodoList}
+                    onUpdateList={handleUpdateTodoList}
                     onDeleteList={handleDeleteTodoList}
                     onReorderLists={handleReorderTodoLists}
                     onAddTodo={handleAddTodo}

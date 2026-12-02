@@ -3,7 +3,6 @@ import {
   ArrowLeft,
   Plus,
   Trash2,
-  Edit2,
   Check,
   X,
   ArrowUp,
@@ -220,53 +219,32 @@ export const ClassDetail: React.FC<ClassDetailProps> = ({
       <section className="bg-white dark:bg-[#18191b] rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200/80 dark:border-[#26282a] relative overflow-hidden transition-colors">
         <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="flex-1">
-            {/* Editable Class Name */}
+            {/* Editable Class Name (Google Docs-style click-to-edit + auto-save on blur/Enter) */}
             <div className="flex items-center gap-3">
               {isEditingClassName ? (
-                <div className="flex items-center gap-2 w-full max-w-md">
-                  <input
-                    type="text"
-                    value={classNameInput}
-                    onChange={(e) => setClassNameInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleSaveClassName();
-                      if (e.key === 'Escape') setIsEditingClassName(false);
-                    }}
-                    autoFocus
-                    className="w-full px-3.5 py-2 text-2xl font-bold bg-slate-50 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-xl text-slate-900 dark:text-[#e8eaed] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleSaveClassName}
-                    className="p-2 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-[#26282a] rounded-xl cursor-pointer"
-                  >
-                    <Check className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditingClassName(false)}
-                    className="p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-[#26282a] rounded-xl cursor-pointer"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                </div>
+                <input
+                  type="text"
+                  value={classNameInput}
+                  onChange={(e) => setClassNameInput(e.target.value)}
+                  onBlur={handleSaveClassName}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveClassName();
+                    if (e.key === 'Escape') setIsEditingClassName(false);
+                  }}
+                  autoFocus
+                  className="w-full max-w-md px-3 py-1 -mx-3 text-2xl sm:text-3xl font-extrabold tracking-tight bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-xl text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+                />
               ) : (
-                <div className="flex items-center gap-2.5 group">
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-[#e8eaed] tracking-tight">
-                    {classItem.name}
-                  </h1>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setClassNameInput(classItem.name);
-                      setIsEditingClassName(true);
-                    }}
-                    title="Rename Class"
-                    className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-[#8ab4f8] hover:bg-blue-50 dark:hover:bg-[#26282a] rounded-lg transition-colors cursor-pointer"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                </div>
+                <h1
+                  onClick={() => {
+                    setClassNameInput(classItem.name);
+                    setIsEditingClassName(true);
+                  }}
+                  title="Click to rename class"
+                  className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-[#e8eaed] tracking-tight cursor-text rounded-xl px-2 py-0.5 -mx-2 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors"
+                >
+                  {classItem.name}
+                </h1>
               )}
             </div>
 
@@ -714,50 +692,29 @@ const CategoryCard: React.FC<CategoryCardProps> = ({
           </div>
 
           {isEditingName ? (
-            <div className="flex items-center gap-1.5 flex-1 max-w-xs min-w-0">
-              <input
-                type="text"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') saveName();
-                  if (e.key === 'Escape') setIsEditingName(false);
-                }}
-                autoFocus
-                className="w-full min-w-0 px-2.5 py-1 text-sm bg-white dark:bg-[#0f0f10] border border-blue-500 dark:border-[#8ab4f8] rounded-lg text-slate-900 dark:text-[#e8eaed] focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={saveName}
-                className="p-1 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-[#26282a] rounded-lg cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsEditingName(false)}
-                className="p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-[#26282a] rounded-lg cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <input
+              type="text"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              onBlur={saveName}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') saveName();
+                if (e.key === 'Escape') setIsEditingName(false);
+              }}
+              autoFocus
+              className="w-full max-w-xs min-w-0 px-2 py-0.5 -mx-2 text-base font-bold bg-slate-100/80 dark:bg-[#242526] border border-blue-500 dark:border-[#8ab4f8] rounded-lg text-slate-900 dark:text-[#e8eaed] focus:outline-none"
+            />
           ) : (
-            <div className="flex items-center gap-2 min-w-0">
-              <h3 className="text-base font-bold text-slate-900 dark:text-[#e8eaed] truncate" title={category.name}>
-                {category.name}
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setNameInput(category.name);
-                  setIsEditingName(true);
-                }}
-                title="Rename category"
-                className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-[#8ab4f8] rounded-md cursor-pointer flex-shrink-0"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <h3
+              onClick={() => {
+                setNameInput(category.name);
+                setIsEditingName(true);
+              }}
+              title="Click to rename category"
+              className="text-base font-bold text-slate-900 dark:text-[#e8eaed] truncate cursor-text rounded-lg px-2 py-0.5 -mx-2 hover:bg-slate-100/80 dark:hover:bg-[#26282a]/80 transition-colors"
+            >
+              {category.name}
+            </h3>
           )}
 
           {/* Empty / 100% Badge */}
