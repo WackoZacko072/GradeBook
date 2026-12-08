@@ -56,6 +56,10 @@ import {
   loadGuestTodoLists,
   saveGuestTodoLists,
 } from './utils/todoService';
+import {
+  subscribeToUserChatSessions,
+  saveUserChatSessions,
+} from './utils/chatSyncService';
 
 const TAB_INDEX_MAP: Record<'gradebook' | 'notebook' | 'todo' | 'gemini', number> = {
   gradebook: 0,
@@ -119,6 +123,25 @@ export const App: React.FC = () => {
     return initial[0]?.id || 'default';
   });
   const [prefilledAdvisorPrompt, setPrefilledAdvisorPrompt] = useState<string | undefined>(undefined);
+  const isApplyingCloudChatsRef = useRef(false);
+
+  // Real-time synchronization for Gemini Chat Sessions across devices
+  useEffect(() => {
+    if (authLoading || !user) return;
+    const unsubscribeChats = subscribeToUserChatSessions(user.uid, (cloudSessions) => {
+      isApplyingCloudChatsRef.current = true;
+      setChatSessions(cloudSessions);
+      setCurrentChatSessionId((prev) =>
+        cloudSessions.some((s) => s.id === prev) ? prev : cloudSessions[0]?.id || 'default'
+      );
+      setTimeout(() => {
+        isApplyingCloudChatsRef.current = false;
+      }, 0);
+    });
+    return () => {
+      unsubscribeChats();
+    };
+  }, [user, authLoading]);
 
   useEffect(() => {
     try {
@@ -126,7 +149,10 @@ export const App: React.FC = () => {
     } catch {
       // ignore
     }
-  }, [chatSessions]);
+    if (user && !authLoading && !isApplyingCloudChatsRef.current) {
+      void saveUserChatSessions(user.uid, chatSessions);
+    }
+  }, [chatSessions, user, authLoading]);
 
   // Dashboard layout view mode (grid cards vs list rows)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
@@ -454,7 +480,7 @@ export const App: React.FC = () => {
 
   const persistTodos = (nextTodos: TodoItem[]) => {
     if (user) {
-      void saveUserTodos(user.uid, nextTodos);
+      void saveUserTodos(user.uid, nextTodos, todoLists);
     } else {
       saveGuestTodos(nextTodos);
     }

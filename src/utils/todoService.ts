@@ -1,6 +1,7 @@
 import { doc, getDoc, setDoc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import type { TodoItem, TodoList } from '../types/todo';
+import type { ClassItem } from '../types/grade';
 
 const GUEST_TODOS_KEY = 'gradebook_todos_guest_v1';
 const USER_TODOS_PREFIX = 'gradebook_todos_user_';
@@ -117,9 +118,27 @@ export function subscribeToUserTodos(
   return onSnapshot(
     userDocRef,
     async (snapshot) => {
-      if (!snapshot.exists()) return;
+      if (!snapshot.exists()) {
+        // Brand new cloud document — upload any local/guest todos & lists so they sync immediately
+        const localTodos = getUserCacheTodos(userId);
+        const guestTodos = localTodos.length > 0 ? localTodos : loadGuestTodos();
+        if (guestTodos.length > 0) {
+          await saveUserTodos(userId, guestTodos);
+          onTodosReceived(guestTodos);
+        }
+        if (onListsReceived) {
+          const localLists = getUserCacheTodoLists(userId) ?? loadGuestTodoLists();
+          if (localLists && localLists.length > 0) {
+            await saveUserTodoLists(userId, localLists);
+            onListsReceived(localLists);
+          }
+        }
+        return;
+      }
+
       const data = snapshot.data();
 
+      // 1. Sync Todos
       if (Array.isArray(data?.todos)) {
         const cloudTodos = data.todos as TodoItem[];
         try {
@@ -130,12 +149,16 @@ export function subscribeToUserTodos(
         onTodosReceived(cloudTodos);
       } else {
         const localTodos = getUserCacheTodos(userId);
-        if (localTodos.length > 0) {
-          await saveUserTodos(userId, localTodos);
-          onTodosReceived(localTodos);
+        const fallbackTodos = localTodos.length > 0 ? localTodos : loadGuestTodos();
+        if (fallbackTodos.length > 0) {
+          await saveUserTodos(userId, fallbackTodos);
+          onTodosReceived(fallbackTodos);
+        } else {
+          onTodosReceived([]);
         }
       }
 
+      // 2. Sync Todo Lists (derive from synced cloud classes if todoLists was never initialized yet)
       if (onListsReceived) {
         if (Array.isArray(data?.todoLists)) {
           const cloudLists = data.todoLists as TodoList[];
@@ -146,10 +169,23 @@ export function subscribeToUserTodos(
           }
           onListsReceived(cloudLists);
         } else {
-          const localLists = getUserCacheTodoLists(userId);
-          if (localLists !== null) {
-            await saveUserTodoLists(userId, localLists);
-            onListsReceived(localLists);
+          const localLists = getUserCacheTodoLists(userId) ?? loadGuestTodoLists();
+          const cloudClasses = Array.isArray(data?.classes) ? (data.classes as ClassItem[]) : [];
+          const derivedLists: TodoList[] =
+            localLists && localLists.length > 0
+              ? localLists
+              : cloudClasses.map((c) => ({
+                  id: c.id,
+                  name: c.name,
+                  color: c.color || '#2563EB',
+                  createdAt: c.createdAt || Date.now(),
+                }));
+
+          if (derivedLists.length > 0) {
+            await saveUserTodoLists(userId, derivedLists);
+            onListsReceived(derivedLists);
+          } else {
+            onListsReceived([]);
           }
         }
       }
@@ -160,11 +196,18 @@ export function subscribeToUserTodos(
   );
 }
 
-export async function saveUserTodos(userId: string, todos: TodoItem[]): Promise<void> {
+export async function saveUserTodos(
+  userId: string,
+  todos: TodoItem[],
+  listsToAlsoSync?: TodoList[]
+): Promise<void> {
   if (!userId) return;
 
   try {
     localStorage.setItem(USER_TODOS_PREFIX + userId, JSON.stringify(todos));
+    if (listsToAlsoSync) {
+      localStorage.setItem(USER_TODO_LISTS_PREFIX + userId, JSON.stringify(listsToAlsoSync));
+    }
   } catch (err) {
     console.warn('Failed to cache user todos:', err);
   }
@@ -173,23 +216,22 @@ export async function saveUserTodos(userId: string, todos: TodoItem[]): Promise<
 
   try {
     const userDocRef = doc(db, 'users', userId);
-    const sanitized = sanitizeForFirestore(todos);
+    const payload: Record<string, unknown> = {
+      todos: sanitizeForFirestore(todos),
+      updatedAt: Date.now(),
+    };
+    if (listsToAlsoSync) {
+      payload.todoLists = sanitizeForFirestore(listsToAlsoSync);
+    }
+
     const snap = await getDoc(userDocRef);
     if (snap.exists()) {
-      await setDoc(
-        userDocRef,
-        {
-          todos: sanitized,
-          updatedAt: Date.now(),
-        },
-        { merge: true }
-      );
+      await setDoc(userDocRef, payload, { merge: true });
     } else {
       await setDoc(userDocRef, {
         classes: [],
-        todos: sanitized,
+        ...payload,
         createdAt: Date.now(),
-        updatedAt: Date.now(),
       });
     }
   } catch (err) {
