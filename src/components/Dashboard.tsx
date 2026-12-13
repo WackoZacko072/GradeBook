@@ -162,8 +162,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </div>
             ) : (
               upcomingTodos.map((todo) => {
-                const parentList = listById.get(todo.classId);
-                const accent = parentList?.color || '#2563EB';
+                const parentList =
+                  todo.classId === 'general'
+                    ? { id: 'general', name: 'General', color: '#64748B' }
+                    : listById.get(todo.classId);
+                const accent = parentList?.color || '#64748B';
                 const isEditing = editingTodoId === todo.id;
                 return (
                   <div
