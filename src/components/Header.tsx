@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
   autoDeleteCompletedTodos = true,
   onToggleAutoDeleteCompletedTodos,
 }) => {
-  const { user, isConfigured, signInWithGoogle, logout, authError } = useAuth();
+  const { user, savedAccounts, isConfigured, signInWithGoogle, switchAccount, logout, authError } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [isAccountExpanded, setIsAccountExpanded] = useState(true);
 
@@ -1360,9 +1360,61 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   </div>
 
-                  {/* Stacked Google-style Account Action Rows */}
+                  {/* Stacked Google-style Account Switcher & Action Rows */}
                   {user && isAccountExpanded && (
                     <div className="mt-1 space-y-1">
+                      {/* Other Saved Accounts (Click to Switch Instantly) */}
+                      {savedAccounts
+                        .filter((acc) => acc.uid !== user.uid)
+                        .map((acc) => (
+                          <button
+                            key={acc.uid}
+                            type="button"
+                            onClick={() => {
+                              setIsUserMenuOpen(false);
+                              switchAccount(acc.email);
+                            }}
+                            className="w-full px-4 py-3 bg-white dark:bg-[#131314] hover:bg-slate-50 dark:hover:bg-[#1e1f20] rounded-[4px] flex items-center gap-3.5 text-left transition-colors cursor-pointer"
+                          >
+                            {acc.photoURL ? (
+                              <img
+                                src={acc.photoURL}
+                                alt={acc.displayName || acc.email}
+                                className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-slate-200 dark:border-white/10"
+                              />
+                            ) : (
+                              <div className="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
+                                {(acc.displayName || acc.email || 'U')[0].toUpperCase()}
+                              </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-medium text-slate-900 dark:text-[#e3e3e3] truncate leading-tight">
+                                {acc.displayName || 'Google User'}
+                              </p>
+                              <p className="text-xs text-slate-500 dark:text-[#c4c7c5] truncate mt-0.5">
+                                {acc.email}
+                              </p>
+                            </div>
+                          </button>
+                        ))}
+
+                      {/* Add another account */}
+                      {isConfigured && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            signInWithGoogle();
+                          }}
+                          className="w-full px-4 py-3 bg-white dark:bg-[#131314] hover:bg-slate-50 dark:hover:bg-[#1e1f20] rounded-[4px] flex items-center gap-3.5 text-sm font-medium text-slate-800 dark:text-[#e3e3e3] transition-colors cursor-pointer"
+                        >
+                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#282a2c] flex items-center justify-center text-blue-600 dark:text-[#a8c7fa] flex-shrink-0">
+                            <Plus className="w-4 h-4 stroke-[2.2]" />
+                          </div>
+                          <span>Add another account</span>
+                        </button>
+                      )}
+
                       {/* Sync Cloud Data */}
                       <button
                         type="button"
@@ -1371,7 +1423,7 @@ export const Header: React.FC<HeaderProps> = ({
                         className="w-full px-4 py-3 bg-white dark:bg-[#131314] hover:bg-slate-50 dark:hover:bg-[#1e1f20] rounded-[4px] flex items-center justify-between text-sm text-slate-800 dark:text-[#e3e3e3] transition-colors cursor-pointer"
                       >
                         <div className="flex items-center gap-3.5">
-                          <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-[#282a2c] flex items-center justify-center text-slate-600 dark:text-[#a8c7fa]">
+                          <div className="w-8 h-8 rounded-full bg-slate-100 dark:bg-[#282a2c] flex items-center justify-center text-slate-600 dark:text-[#a8c7fa] flex-shrink-0">
                             <CloudUpload className={`w-4 h-4 ${isForceSyncing ? 'animate-bounce' : ''}`} />
                           </div>
                           <span className="font-medium">
@@ -1385,23 +1437,6 @@ export const Header: React.FC<HeaderProps> = ({
                         )}
                       </button>
 
-                      {/* Add another account */}
-                      {isConfigured && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setIsUserMenuOpen(false);
-                            signInWithGoogle();
-                          }}
-                          className="w-full px-4 py-3 bg-white dark:bg-[#131314] hover:bg-slate-50 dark:hover:bg-[#1e1f20] rounded-[4px] flex items-center gap-3.5 text-sm font-medium text-slate-800 dark:text-[#e3e3e3] transition-colors cursor-pointer"
-                        >
-                          <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-[#282a2c] flex items-center justify-center text-blue-600 dark:text-[#a8c7fa]">
-                            <Plus className="w-4 h-4 stroke-[2.2]" />
-                          </div>
-                          <span>Add another account</span>
-                        </button>
-                      )}
-
                       {/* Sign out of all accounts */}
                       <button
                         type="button"
@@ -1411,7 +1446,7 @@ export const Header: React.FC<HeaderProps> = ({
                         }}
                         className="w-full px-4 py-3 bg-white dark:bg-[#131314] hover:bg-slate-50 dark:hover:bg-[#1e1f20] rounded-t-[4px] rounded-b-[20px] flex items-center gap-3.5 text-sm font-medium text-slate-800 dark:text-[#e3e3e3] transition-colors cursor-pointer"
                       >
-                        <div className="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 dark:text-[#e3e3e3]">
+                        <div className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-[#e3e3e3] flex-shrink-0">
                           <LogOut className="w-[18px] h-[18px]" />
                         </div>
                         <span>Sign out of all accounts</span>
