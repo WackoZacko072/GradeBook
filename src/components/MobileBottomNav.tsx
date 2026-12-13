@@ -2,8 +2,8 @@ import React from 'react';
 import { BookOpen, BookMarked, CheckSquare } from 'lucide-react';
 
 interface MobileBottomNavProps {
-  activeTab: 'gradebook' | 'notebook' | 'todo' | 'gemini';
-  onChangeTab: (tab: 'gradebook' | 'notebook' | 'todo' | 'gemini') => void;
+  activeTab: 'gradebook' | 'notebook' | 'todo';
+  onChangeTab: (tab: 'gradebook' | 'notebook' | 'todo') => void;
   selectedClassId: string | null;
   classCount?: number;
   noteCount?: number;
@@ -13,7 +13,6 @@ interface MobileBottomNavProps {
   onOpenAddClass?: () => void;
   onOpenAddNote?: () => void;
   onOpenTranscript?: () => void;
-  onOpenAiAdvisor: () => void;
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
@@ -23,7 +22,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   noteCount = 0,
   todoCount = 0,
   onSelectOverview,
-  onOpenAiAdvisor,
 }) => {
   return (
     <nav
@@ -121,40 +119,6 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
           style={{ fontFamily: "'Google Sans', sans-serif" }}
         >
           To-Do
-        </span>
-      </button>
-
-      {/* 4. Gemini Tab */}
-      <button
-        type="button"
-        onClick={() => {
-          onChangeTab('gemini');
-          onOpenAiAdvisor();
-        }}
-        className="flex flex-col items-center justify-center flex-1 cursor-pointer transition-all group"
-      >
-        <div
-          className={`w-14 h-8 rounded-full flex items-center justify-center transition-all ${
-            activeTab === 'gemini'
-              ? 'bg-[#c2e7ff] dark:bg-[#004a77] text-[#001d35] dark:text-[#c2e7ff]'
-              : 'text-slate-600 dark:text-[#9aa0a6] hover:bg-slate-200/50 dark:hover:bg-white/5'
-          }`}
-        >
-          <img
-            src="/gemini-icon.png"
-            alt="Gemini"
-            className="w-5 h-5 object-contain"
-          />
-        </div>
-        <span
-          className={`text-[11px] mt-0.5 tracking-tight ${
-            activeTab === 'gemini'
-              ? 'font-semibold text-slate-900 dark:text-white'
-              : 'font-normal text-slate-600 dark:text-[#9aa0a6]'
-          }`}
-          style={{ fontFamily: "'Google Sans', sans-serif" }}
-        >
-          Gemini
         </span>
       </button>
     </nav>

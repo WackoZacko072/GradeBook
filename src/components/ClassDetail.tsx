@@ -30,7 +30,6 @@ interface ClassDetailProps {
   onBack: () => void;
   onUpdateClass: (updated: ClassItem) => void;
   onDeleteClass?: (id: string) => void;
-  onOpenAiAdvisor?: (prompt?: string) => void;
 }
 
 export const ClassDetail: React.FC<ClassDetailProps> = ({
@@ -38,7 +37,6 @@ export const ClassDetail: React.FC<ClassDetailProps> = ({
   onBack,
   onUpdateClass,
   onDeleteClass,
-  onOpenAiAdvisor,
 }) => {
   // Inline editing for Class Name
   const [isEditingClassName, setIsEditingClassName] = useState(false);
@@ -272,21 +270,6 @@ export const ClassDetail: React.FC<ClassDetailProps> = ({
 
 
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Ask Gemini Button */}
-            <button
-              type="button"
-              onClick={() =>
-                onOpenAiAdvisor?.(
-                  `Give me an academic strategy for ${classItem.name}. My current grade is ${classCalc.average.toFixed(1)}% (${letterGradeInfo.letter}). Calculate what score I need on my upcoming assessments to hit my target of ${classItem.targetGrade || 90}%, and tell me which assignments have the highest leverage.`
-                )
-              }
-              title="Ask Gemini about this course"
-              className="px-3.5 sm:px-4 py-2.5 text-xs sm:text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-full shadow-xs transition-all flex items-center gap-2 cursor-pointer min-h-[44px] google-btn-press"
-            >
-              <img src="/gemini-icon.png" alt="Gemini" className="w-4 h-4 object-contain" />
-              <span>Ask Gemini</span>
-            </button>
-
             <button
               type="button"
               onClick={() => setIsManageWeightsOpen(true)}

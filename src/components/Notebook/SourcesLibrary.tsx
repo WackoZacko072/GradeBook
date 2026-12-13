@@ -32,7 +32,6 @@ interface SourcesLibraryProps {
   onUpdateSource: (source: NoteSource) => void;
   onDeleteSource: (sourceId: string) => void;
   onAddClass?: (name: string, color?: string) => void;
-  onOpenSlateAi?: (prompt?: string) => void;
 }
 
 export const SourcesLibrary: React.FC<SourcesLibraryProps> = ({

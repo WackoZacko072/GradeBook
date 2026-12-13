@@ -20,7 +20,6 @@ interface NotebookViewProps {
   onUpdateSource: (source: NoteSource) => void;
   onDeleteSource: (sourceId: string) => void;
   onAddClass?: (name: string, color?: string) => void;
-  onOpenSlateAi?: (prompt?: string) => void;
 }
 
 export const NotebookView: React.FC<NotebookViewProps> = ({
@@ -34,7 +33,6 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
   onUpdateSource,
   onDeleteSource,
   onAddClass,
-  onOpenSlateAi,
 }) => {
   return (
     <SourcesLibrary
@@ -48,7 +46,6 @@ export const NotebookView: React.FC<NotebookViewProps> = ({
       onUpdateSource={onUpdateSource}
       onDeleteSource={onDeleteSource}
       onAddClass={onAddClass}
-      onOpenSlateAi={onOpenSlateAi}
     />
   );
 };

@@ -32,13 +32,6 @@ import { TodoView } from './components/Todo/TodoView';
 import { AddClassModal } from './components/AddClassModal';
 import { TranscriptModal } from './components/TranscriptModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
-import {
-  AiAdvisorDrawer,
-  loadInitialSessions,
-  createNewSession,
-  SESSIONS_STORAGE_KEY,
-  type ChatSession,
-} from './components/AiAdvisorDrawer';
 import { subscribeToGradingScale, applyCloudGradingScale } from './utils/gradeCalculations';
 import {
   setActiveSettingsUserId,
@@ -56,24 +49,19 @@ import {
   loadGuestTodoLists,
   saveGuestTodoLists,
 } from './utils/todoService';
-import {
-  subscribeToUserChatSessions,
-  saveUserChatSessions,
-} from './utils/chatSyncService';
 
-const TAB_INDEX_MAP: Record<'gradebook' | 'notebook' | 'todo' | 'gemini', number> = {
+const TAB_INDEX_MAP: Record<'gradebook' | 'notebook' | 'todo', number> = {
   gradebook: 0,
   notebook: 1,
   todo: 2,
-  gemini: 3,
 };
 
 export const App: React.FC = () => {
   const { user, loading: authLoading } = useAuth();
   const { setTheme } = useTheme();
 
-  // Top level active tab: Gradebook vs Notebook vs To-Do vs Gemini
-  const [activeTab, setActiveTab] = useState<'gradebook' | 'notebook' | 'todo' | 'gemini'>('gradebook');
+  // Top level active tab: Gradebook vs Notebook vs To-Do
+  const [activeTab, setActiveTab] = useState<'gradebook' | 'notebook' | 'todo'>('gradebook');
   const [slideDirection, setSlideDirection] = useState<'right' | 'left'>('right');
 
   // Gradebook classes state
@@ -116,43 +104,23 @@ export const App: React.FC = () => {
   const [isTranscriptModalOpen, setIsTranscriptModalOpen] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
-  // AI Advisor / Gemini Chat state
-  const [chatSessions, setChatSessions] = useState<ChatSession[]>(() => loadInitialSessions());
-  const [currentChatSessionId, setCurrentChatSessionId] = useState<string>(() => {
-    const initial = loadInitialSessions();
-    return initial[0]?.id || 'default';
+  // Auto-delete completed To-Dos after 10s (user configurable in Settings, synced across devices)
+  const [autoDeleteCompletedTodos, setAutoDeleteCompletedTodos] = useState<boolean>(() => {
+    const saved = localStorage.getItem('gradebook_auto_delete_todos');
+    return saved === null ? true : saved === 'true';
   });
-  const [prefilledAdvisorPrompt, setPrefilledAdvisorPrompt] = useState<string | undefined>(undefined);
-  const isApplyingCloudChatsRef = useRef(false);
 
-  // Real-time synchronization for Gemini Chat Sessions across devices
-  useEffect(() => {
-    if (authLoading || !user) return;
-    const unsubscribeChats = subscribeToUserChatSessions(user.uid, (cloudSessions) => {
-      isApplyingCloudChatsRef.current = true;
-      setChatSessions(cloudSessions);
-      setCurrentChatSessionId((prev) =>
-        cloudSessions.some((s) => s.id === prev) ? prev : cloudSessions[0]?.id || 'default'
-      );
-      setTimeout(() => {
-        isApplyingCloudChatsRef.current = false;
-      }, 0);
-    });
-    return () => {
-      unsubscribeChats();
-    };
-  }, [user, authLoading]);
+  const handleToggleAutoDeleteCompletedTodos = (enabled: boolean) => {
+    setAutoDeleteCompletedTodos(enabled);
+    localStorage.setItem('gradebook_auto_delete_todos', String(enabled));
+    void saveUserSettings({ autoDeleteCompletedTodos: enabled });
+  };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(chatSessions));
-    } catch {
-      // ignore
-    }
-    if (user && !authLoading && !isApplyingCloudChatsRef.current) {
-      void saveUserChatSessions(user.uid, chatSessions);
-    }
-  }, [chatSessions, user, authLoading]);
+  // Refs for latest todos & lists so async timers never persist stale arrays
+  const todosRef = useRef<TodoItem[]>(todos);
+  todosRef.current = todos;
+  const todoListsRef = useRef<TodoList[]>(todoLists);
+  todoListsRef.current = todoLists;
 
   // Dashboard layout view mode (grid cards vs list rows)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() => {
@@ -211,6 +179,10 @@ export const App: React.FC = () => {
         setTodoViewMode(cloudSettings.todoViewMode);
         localStorage.setItem('gemini_todo_view_mode', cloudSettings.todoViewMode);
       }
+      if (typeof cloudSettings.autoDeleteCompletedTodos === 'boolean') {
+        setAutoDeleteCompletedTodos(cloudSettings.autoDeleteCompletedTodos);
+        localStorage.setItem('gradebook_auto_delete_todos', String(cloudSettings.autoDeleteCompletedTodos));
+      }
       if (cloudSettings.sidebarCollapsed === 'expanded' || cloudSettings.sidebarCollapsed === 'collapsed') {
         setIsSidebarCollapsed(cloudSettings.sidebarCollapsed);
         localStorage.setItem('gradeslate_sidebar_collapsed', cloudSettings.sidebarCollapsed);
@@ -256,7 +228,7 @@ export const App: React.FC = () => {
   const mainContentRef = useRef<HTMLElement>(null);
 
   // Handle Tab Switch with Directional Slide Transition
-  const handleTabChange = (nextTab: 'gradebook' | 'notebook' | 'todo' | 'gemini') => {
+  const handleTabChange = (nextTab: 'gradebook' | 'notebook' | 'todo') => {
     if (nextTab === activeTab) return;
     const prevIdx = TAB_INDEX_MAP[activeTab];
     const nextIdx = TAB_INDEX_MAP[nextTab];
@@ -343,14 +315,29 @@ export const App: React.FC = () => {
     }
   }, [selectedClassId, selectedNoteId, activeTab]);
 
-  // Auto-delete completed To-Do items 10 seconds after being checked off
+  // Auto-delete completed To-Do items 10 seconds after being checked off (when enabled in Settings)
   useEffect(() => {
+    if (!autoDeleteCompletedTodos) return;
+
     const completedTodos = todos.filter((t) => t.completed);
     if (completedTodos.length === 0) return;
 
     const now = Date.now();
     const expiredIds = new Set<string>();
     const timers: number[] = [];
+
+    const removeTodosAndPersist = (idsToRemove: Set<string>) => {
+      const current = todosRef.current;
+      const next = current.filter((t) => !(idsToRemove.has(t.id) && t.completed));
+      if (next.length === current.length) return;
+      todosRef.current = next;
+      setTodos(next);
+      if (user) {
+        void saveUserTodos(user.uid, next, todoListsRef.current);
+      } else {
+        saveGuestTodos(next);
+      }
+    };
 
     for (const todo of completedTodos) {
       const completedAt = todo.completedAt ?? now;
@@ -359,38 +346,20 @@ export const App: React.FC = () => {
         expiredIds.add(todo.id);
       } else {
         const timerId = window.setTimeout(() => {
-          setTodos((prev) => {
-            const target = prev.find((t) => t.id === todo.id);
-            if (!target || !target.completed) return prev;
-            const next = prev.filter((t) => t.id !== todo.id);
-            if (user) {
-              void saveUserTodos(user.uid, next);
-            } else {
-              saveGuestTodos(next);
-            }
-            return next;
-          });
+          removeTodosAndPersist(new Set([todo.id]));
         }, remaining);
         timers.push(timerId);
       }
     }
 
     if (expiredIds.size > 0) {
-      setTodos((prev) => {
-        const next = prev.filter((t) => !expiredIds.has(t.id));
-        if (user) {
-          void saveUserTodos(user.uid, next);
-        } else {
-          saveGuestTodos(next);
-        }
-        return next;
-      });
+      removeTodosAndPersist(expiredIds);
     }
 
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [todos, user]);
+  }, [todos, user, autoDeleteCompletedTodos]);
 
   // Active selected class
   const activeClass = classes.find((c) => c.id === selectedClassId) || null;
@@ -558,53 +527,10 @@ export const App: React.FC = () => {
   };
 
   const handleClearCompletedTodos = () => {
-    setTodos((prev) => {
-      const next = prev.filter((t) => !t.completed);
-      persistTodos(next);
-      return next;
-    });
-  };
-
-  const handleOpenAiAdvisor = (prompt?: string) => {
-    if (prompt) {
-      setPrefilledAdvisorPrompt(prompt);
-    }
-    setSlideDirection('right');
-    setActiveTab('gemini');
-  };
-
-  const handleCreateChatSession = () => {
-    const current = chatSessions.find((s) => s.id === currentChatSessionId) || chatSessions[0];
-    if (current && current.messages.length === 0) {
-      setCurrentChatSessionId(current.id);
-      setActiveTab('gemini');
-      return;
-    }
-    const fresh = createNewSession();
-    setChatSessions((prev) => [fresh, ...prev]);
-    setCurrentChatSessionId(fresh.id);
-    setActiveTab('gemini');
-  };
-
-  const handleRenameChatSession = (sessionId: string, title: string) => {
-    setChatSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, title, updatedAt: Date.now() } : s))
-    );
-  };
-
-  const handleDeleteChatSession = (sessionId: string) => {
-    setChatSessions((prev) => {
-      const remaining = prev.filter((s) => s.id !== sessionId);
-      if (remaining.length === 0) {
-        const fresh = createNewSession();
-        setCurrentChatSessionId(fresh.id);
-        return [fresh];
-      }
-      if (currentChatSessionId === sessionId) {
-        setCurrentChatSessionId(remaining[0].id);
-      }
-      return remaining;
-    });
+    const next = todosRef.current.filter((t) => !t.completed);
+    todosRef.current = next;
+    setTodos(next);
+    persistTodos(next);
   };
 
   return (
@@ -627,9 +553,10 @@ export const App: React.FC = () => {
         noteCount={sources.length}
         onOpenTranscript={() => setIsTranscriptModalOpen(true)}
         onOpenMobileDrawer={() => setIsMobileDrawerOpen(true)}
-        onOpenAiAdvisor={() => handleOpenAiAdvisor()}
         viewMode={activeTab === 'todo' ? todoViewMode : viewMode}
         onToggleViewMode={activeTab === 'todo' ? handleToggleTodoViewMode : handleToggleViewMode}
+        autoDeleteCompletedTodos={autoDeleteCompletedTodos}
+        onToggleAutoDeleteCompletedTodos={handleToggleAutoDeleteCompletedTodos}
         isSidebarCollapsed={isSidebarCollapsed}
         onToggleSidebar={handleToggleSidebar}
       />
@@ -645,11 +572,9 @@ export const App: React.FC = () => {
           sources={sources}
           todos={todos}
           todoLists={todoLists}
-          chatSessions={chatSessions}
           selectedClassId={selectedClassId}
           selectedNoteId={selectedNoteId}
           selectedNotebookClassId={selectedNotebookClassId}
-          selectedChatSessionId={currentChatSessionId}
           onSelectOverview={() => {
             setSlideDirection('left');
             setActiveTab('gradebook');
@@ -676,18 +601,10 @@ export const App: React.FC = () => {
             setSelectedNotebookClassId(classId || 'unassigned');
             setSelectedSourceId(sourceId);
           }}
-          onSelectChatSession={(id) => {
-            setCurrentChatSessionId(id);
-            setActiveTab('gemini');
-          }}
           onOpenAddClass={() => setIsAddModalOpen(true)}
           onCreateNote={() => {
             handleTabChange('notebook');
           }}
-          onCreateChatSession={handleCreateChatSession}
-          onRenameChatSession={handleRenameChatSession}
-          onDeleteChatSession={handleDeleteChatSession}
-          onOpenSlateAi={() => handleOpenAiAdvisor()}
           isMobileOpen={isMobileDrawerOpen}
           onMobileClose={() => setIsMobileDrawerOpen(false)}
           isCollapsed={isSidebarCollapsed === 'collapsed'}
@@ -697,91 +614,70 @@ export const App: React.FC = () => {
         {/* Main Content Area with Sliding Over Transition */}
         <main
           ref={mainContentRef}
-          className={`flex-1 bg-[#FAFBFD] dark:bg-[#0f0f10] transition-colors duration-250 ${
-            activeTab === 'gemini'
-              ? 'h-[calc(100vh-64px)] overflow-hidden pb-[68px] md:pb-0'
-              : 'min-h-[calc(100vh-64px)] overflow-y-auto pb-24 md:pb-8'
-          }`}
+          className="flex-1 min-h-[calc(100vh-64px)] overflow-y-auto bg-[#FAFBFD] dark:bg-[#0f0f10] pb-24 md:pb-8 transition-colors duration-250"
         >
-          {activeTab === 'gemini' ? (
-            <AiAdvisorDrawer
-              isOpen={true}
-              classes={classes}
-              notes={notes}
-              sources={sources}
-              sessions={chatSessions}
-              currentSessionId={currentChatSessionId}
-              onUpdateSessions={setChatSessions}
-              onSelectSession={setCurrentChatSessionId}
-              initialPrompt={prefilledAdvisorPrompt}
-              onClearPrefilledPrompt={() => setPrefilledAdvisorPrompt(undefined)}
-            />
-          ) : (
-            <div className="w-full max-w-[1840px] mx-auto px-3 sm:px-6 md:px-8 xl:px-10 py-4 sm:py-7 transition-all duration-300">
-              <div
-                key={activeTab + (selectedClassId || '') + (selectedNoteId || '')}
-                className={slideDirection === 'right' ? 'animate-slide-right' : 'animate-slide-left'}
-              >
-                {activeTab === 'notebook' ? (
-                  <NotebookView
-                    sources={sources}
-                    classes={classes}
-                    selectedClassId={selectedNotebookClassId}
-                    onSelectClass={setSelectedNotebookClassId}
-                    selectedSourceId={selectedSourceId}
-                    onClearSelectedSource={() => setSelectedSourceId(null)}
-                    onAddSource={handleAddSource}
-                    onUpdateSource={handleUpdateSource}
-                    onDeleteSource={handleDeleteSource}
-                    onAddClass={handleQuickAddClass}
-                    onOpenSlateAi={(prompt) => handleOpenAiAdvisor(prompt)}
-                  />
-                ) : activeTab === 'todo' ? (
-                  <TodoView
-                    lists={todoLists}
-                    todos={todos}
-                    viewMode={todoViewMode}
-                    onAddList={handleAddTodoList}
-                    onUpdateList={handleUpdateTodoList}
-                    onDeleteList={handleDeleteTodoList}
-                    onReorderLists={handleReorderTodoLists}
-                    onAddTodo={handleAddTodo}
-                    onUpdateTodo={handleUpdateTodo}
-                    onDeleteTodo={handleDeleteTodo}
-                    onReorderTodos={handleReorderTodos}
-                    onClearCompleted={handleClearCompletedTodos}
-                  />
-                ) : activeClass ? (
-                  <ClassDetail
-                    classItem={activeClass}
-                    onBack={() => {
-                      setSlideDirection('left');
-                      setSelectedClassId(null);
-                    }}
-                    onUpdateClass={handleUpdateClass}
-                    onDeleteClass={handleDeleteClass}
-                    onOpenAiAdvisor={(prompt) => handleOpenAiAdvisor(prompt)}
-                  />
-                ) : (
-                  <Dashboard
-                    classes={classes}
-                    todos={todos}
-                    todoLists={todoLists}
-                    onSelectClass={(id) => {
-                      setSlideDirection('right');
-                      setSelectedClassId(id);
-                    }}
-                    onOpenAddClass={() => setIsAddModalOpen(true)}
-                    onOpenAiAdvisor={(prompt) => handleOpenAiAdvisor(prompt)}
-                    onToggleTodo={handleUpdateTodo}
-                    onDeleteTodo={handleDeleteTodo}
-                    onOpenTodo={() => handleTabChange('todo')}
-                    viewMode={viewMode}
-                  />
-                )}
-              </div>
+          <div className="w-full max-w-[1840px] mx-auto px-3 sm:px-6 md:px-8 xl:px-10 py-4 sm:py-7 transition-all duration-300">
+            <div
+              key={activeTab + (selectedClassId || '') + (selectedNoteId || '')}
+              className={slideDirection === 'right' ? 'animate-slide-right' : 'animate-slide-left'}
+            >
+              {activeTab === 'notebook' ? (
+                <NotebookView
+                  sources={sources}
+                  classes={classes}
+                  selectedClassId={selectedNotebookClassId}
+                  onSelectClass={setSelectedNotebookClassId}
+                  selectedSourceId={selectedSourceId}
+                  onClearSelectedSource={() => setSelectedSourceId(null)}
+                  onAddSource={handleAddSource}
+                  onUpdateSource={handleUpdateSource}
+                  onDeleteSource={handleDeleteSource}
+                  onAddClass={handleQuickAddClass}
+                />
+              ) : activeTab === 'todo' ? (
+                <TodoView
+                  lists={todoLists}
+                  todos={todos}
+                  viewMode={todoViewMode}
+                  autoDeleteCompletedTodos={autoDeleteCompletedTodos}
+                  onAddList={handleAddTodoList}
+                  onUpdateList={handleUpdateTodoList}
+                  onDeleteList={handleDeleteTodoList}
+                  onReorderLists={handleReorderTodoLists}
+                  onAddTodo={handleAddTodo}
+                  onUpdateTodo={handleUpdateTodo}
+                  onDeleteTodo={handleDeleteTodo}
+                  onReorderTodos={handleReorderTodos}
+                  onClearCompleted={handleClearCompletedTodos}
+                />
+              ) : activeClass ? (
+                <ClassDetail
+                  classItem={activeClass}
+                  onBack={() => {
+                    setSlideDirection('left');
+                    setSelectedClassId(null);
+                  }}
+                  onUpdateClass={handleUpdateClass}
+                  onDeleteClass={handleDeleteClass}
+                />
+              ) : (
+                <Dashboard
+                  classes={classes}
+                  todos={todos}
+                  todoLists={todoLists}
+                  onSelectClass={(id) => {
+                    setSlideDirection('right');
+                    setSelectedClassId(id);
+                  }}
+                  onOpenAddClass={() => setIsAddModalOpen(true)}
+                  onToggleTodo={handleUpdateTodo}
+                  onDeleteTodo={handleDeleteTodo}
+                  onOpenTodo={() => handleTabChange('todo')}
+                  viewMode={viewMode}
+                />
+              )}
             </div>
-          )}
+          </div>
         </main>
       </div>
 
@@ -804,7 +700,6 @@ export const App: React.FC = () => {
           handleTabChange('notebook');
         }}
         onOpenTranscript={() => setIsTranscriptModalOpen(true)}
-        onOpenAiAdvisor={() => handleOpenAiAdvisor()}
       />
 
       {/* Modals & Drawers */}

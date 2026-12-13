@@ -28,7 +28,6 @@ interface DashboardProps {
   todoLists?: TodoList[];
   onSelectClass: (classId: string) => void;
   onOpenAddClass: () => void;
-  onOpenAiAdvisor?: (prompt?: string) => void;
   onToggleTodo?: (todo: TodoItem) => void;
   onDeleteTodo?: (id: string) => void;
   onOpenTodo?: () => void;
@@ -41,7 +40,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   todoLists = [],
   onSelectClass,
   onOpenAddClass,
-  onOpenAiAdvisor: _onOpenAiAdvisor,
   onToggleTodo,
   onDeleteTodo,
   onOpenTodo,

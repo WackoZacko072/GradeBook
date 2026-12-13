@@ -18,6 +18,7 @@ interface TodoViewProps {
   lists: TodoList[];
   todos: TodoItem[];
   viewMode?: 'grid' | 'list';
+  autoDeleteCompletedTodos?: boolean;
   onAddList: (list: TodoList) => void;
   onUpdateList?: (list: TodoList) => void;
   onDeleteList: (listId: string) => void;
@@ -72,6 +73,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   lists,
   todos,
   viewMode = 'grid',
+  autoDeleteCompletedTodos = true,
   onAddList,
   onUpdateList,
   onDeleteList,
@@ -101,7 +103,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   const [editingListTitle, setEditingListTitle] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const hasCompletedTodos = todos.some((t) => t.completed);
+  const hasCompletedTodos = autoDeleteCompletedTodos && todos.some((t) => t.completed);
 
   useEffect(() => {
     if (!hasCompletedTodos) return;
@@ -113,7 +115,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
   }, [hasCompletedTodos]);
 
   const getSecondsUntilDelete = (todo: TodoItem): number | null => {
-    if (!todo.completed) return null;
+    if (!autoDeleteCompletedTodos || !todo.completed) return null;
     const completedAt = todo.completedAt ?? nowMs;
     const remainingMs = Math.max(0, 10000 - (nowMs - completedAt));
     return Math.max(1, Math.ceil(remainingMs / 1000));
@@ -617,7 +619,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
               onClick={onClearCompleted}
               className="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-[#c4c7c5] bg-white dark:bg-[#18191b] hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200/80 dark:border-[#26282a] transition-colors cursor-pointer google-btn-press"
             >
-              Clear done ({totalCompleted})
+              Clear all completed ({totalCompleted})
             </button>
           )}
 
@@ -914,7 +916,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                             >
                               {todo.title}
                             </p>
-                            {todo.completed && (
+                            {todo.completed && autoDeleteCompletedTodos && (
                               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
                                 Deleting in {getSecondsUntilDelete(todo)}s
                               </span>
@@ -1327,7 +1329,7 @@ export const TodoView: React.FC<TodoViewProps> = ({
                                     {dueInfo.text}
                                   </span>
                                 )}
-                                {todo.completed && (
+                                {todo.completed && autoDeleteCompletedTodos && (
                                   <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
                                     Deleting in {getSecondsUntilDelete(todo)}s
                                   </span>

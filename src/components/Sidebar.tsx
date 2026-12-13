@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Plus,
   X,
@@ -6,42 +6,30 @@ import {
   BookMarked,
   CheckSquare,
   FileText,
-  MessageSquare,
-  Edit2,
-  Trash2,
-  Check,
 } from 'lucide-react';
 import type { ClassItem } from '../types/grade';
 import type { NoteItem, NoteSource } from '../types/notebook';
 import type { TodoItem, TodoList } from '../types/todo';
-import type { ChatSession } from './AiAdvisorDrawer';
 import { calculateClassAverage } from '../utils/gradeCalculations';
 
 interface SidebarProps {
-  activeTab: 'gradebook' | 'notebook' | 'todo' | 'gemini';
-  onChangeTab: (tab: 'gradebook' | 'notebook' | 'todo' | 'gemini') => void;
+  activeTab: 'gradebook' | 'notebook' | 'todo';
+  onChangeTab: (tab: 'gradebook' | 'notebook' | 'todo') => void;
   classes: ClassItem[];
   notes?: NoteItem[];
   sources?: NoteSource[];
   todos?: TodoItem[];
   todoLists?: TodoList[];
-  chatSessions?: ChatSession[];
   selectedClassId: string | null;
   selectedNoteId?: string | null;
   selectedNotebookClassId?: string | null;
-  selectedChatSessionId?: string | null;
   onSelectOverview: () => void;
   onSelectClass: (id: string) => void;
   onSelectNote?: (id: string | null) => void;
   onSelectNotebookClass?: (classId: string | null) => void;
   onSelectSource?: (sourceId: string, classId?: string) => void;
-  onSelectChatSession?: (id: string) => void;
   onOpenAddClass: () => void;
   onCreateNote?: () => void;
-  onCreateChatSession?: () => void;
-  onRenameChatSession?: (id: string, title: string) => void;
-  onDeleteChatSession?: (id: string) => void;
-  onOpenSlateAi?: () => void;
   isMobileOpen?: boolean;
   onMobileClose?: () => void;
   isCollapsed?: boolean;
@@ -56,39 +44,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
   sources = [],
   todos = [],
   todoLists = [],
-  chatSessions = [],
   selectedClassId,
   selectedNoteId = null,
   selectedNotebookClassId = null,
-  selectedChatSessionId = null,
   onSelectOverview,
   onSelectClass,
   onSelectNote,
   onSelectNotebookClass,
   onSelectSource,
-  onSelectChatSession,
   onOpenAddClass,
   onCreateNote: _onCreateNote,
-  onCreateChatSession,
-  onRenameChatSession,
-  onDeleteChatSession,
-  onOpenSlateAi,
   isMobileOpen = false,
   onMobileClose,
   isCollapsed = false,
   onToggleCollapse: _onToggleCollapse,
 }) => {
-  const [editingChatId, setEditingChatId] = useState<string | null>(null);
-  const [editingChatTitle, setEditingChatTitle] = useState('');
-
-  const handleSaveChatRename = (sessionId: string) => {
-    const trimmed = editingChatTitle.trim();
-    if (trimmed) {
-      onRenameChatSession?.(sessionId, trimmed);
-    }
-    setEditingChatId(null);
-  };
-
   const content = (
     <div className="flex flex-col h-full select-none">
       <div className="space-y-6">
@@ -158,154 +128,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span>To-Do</span>
               </div>
             </button>
-
-            {/* Gemini Tab Button (same format as Gradebook, Notebook, To-Do) */}
-            <button
-              type="button"
-              onClick={() => {
-                onChangeTab('gemini');
-                onOpenSlateAi?.();
-                onMobileClose?.();
-              }}
-              className={`w-full flex items-center px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer min-h-[44px] google-btn-press ${
-                activeTab === 'gemini'
-                  ? 'bg-[#EBF2FE] dark:bg-[#8ab4f8]/15 text-[#2563EB] dark:text-[#8ab4f8] shadow-2xs font-bold'
-                  : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <img
-                  src="/gemini-icon.png"
-                  alt="Gemini"
-                  className="w-4 h-4 object-contain flex-shrink-0"
-                />
-                <span>Gemini</span>
-              </div>
-            </button>
           </div>
         </div>
 
         {/* Dynamic section: matches activeTab with consistent format */}
-        {activeTab === 'gemini' ? (
-          <div>
-            <div className="flex items-center justify-between px-3 mb-2">
-              <span className="text-[11px] font-bold text-slate-400 dark:text-[#80868b] uppercase tracking-wider">
-                Your Chats
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  onCreateChatSession?.();
-                  onMobileClose?.();
-                }}
-                title="Start New Chat"
-                aria-label="Start New Chat"
-                className="p-1.5 text-slate-400 dark:text-[#80868b] hover:text-slate-800 dark:hover:text-[#e8eaed] hover:bg-slate-200/80 dark:hover:bg-[#202123] rounded-lg transition-colors cursor-pointer min-h-[36px] min-w-[36px] flex items-center justify-center google-btn-press"
-              >
-                <Plus className="w-4 h-4 stroke-[2.5]" />
-              </button>
-            </div>
-
-            <div className="space-y-1 max-h-[45vh] overflow-y-auto pr-1">
-              {chatSessions.length === 0 ? (
-                <div className="px-3 py-3 text-center bg-slate-100/60 dark:bg-[#18191b] rounded-xl border border-dashed border-slate-200 dark:border-[#26282a]">
-                  <p className="text-xs text-slate-500 dark:text-[#9aa0a6] font-medium">No chats yet</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onCreateChatSession?.();
-                      onMobileClose?.();
-                    }}
-                    className="mt-2 text-xs font-bold text-blue-600 dark:text-[#8ab4f8] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5" /> New Chat
-                  </button>
-                </div>
-              ) : (
-                chatSessions.map((session) => {
-                  const isSelected = selectedChatSessionId === session.id;
-                  const isEditing = editingChatId === session.id;
-
-                  return (
-                    <div
-                      key={session.id}
-                      onClick={() => {
-                        if (!isEditing) {
-                          onSelectChatSession?.(session.id);
-                          onMobileClose?.();
-                        }
-                      }}
-                      className={`group w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer min-h-[44px] google-btn-press ${
-                        isSelected
-                          ? 'bg-white dark:bg-[#202123] text-blue-700 dark:text-[#8ab4f8] font-semibold shadow-2xs border border-slate-200/80 dark:border-[#26282a]'
-                          : 'text-slate-700 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123] font-medium'
-                      }`}
-                    >
-                      {isEditing ? (
-                        <div
-                          className="flex items-center gap-1 w-full"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="text"
-                            value={editingChatTitle}
-                            onChange={(e) => setEditingChatTitle(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') handleSaveChatRename(session.id);
-                              if (e.key === 'Escape') setEditingChatId(null);
-                            }}
-                            onBlur={() => handleSaveChatRename(session.id)}
-                            autoFocus
-                            className="w-full text-xs px-2 py-1 bg-white dark:bg-[#0f0f10] border border-blue-500 rounded-lg text-slate-900 dark:text-[#e8eaed] focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleSaveChatRename(session.id)}
-                            className="p-1 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 rounded-md cursor-pointer"
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          <div className="flex items-center gap-2.5 truncate pr-2">
-                            <MessageSquare className="w-4 h-4 text-blue-500 dark:text-[#8ab4f8] flex-shrink-0" />
-                            <span className="truncate">{session.title || 'New Chat'}</span>
-                          </div>
-                          <div className="flex items-center gap-1 flex-shrink-0">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingChatId(session.id);
-                                setEditingChatTitle(session.title);
-                              }}
-                              title="Rename chat"
-                              className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-blue-600 dark:hover:text-[#8ab4f8] rounded-md transition-opacity cursor-pointer"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onDeleteChatSession?.(session.id);
-                              }}
-                              title="Delete chat"
-                              className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-md transition-opacity cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        ) : activeTab === 'todo' ? (
+        {activeTab === 'todo' ? (
           <div>
             <div className="flex items-center justify-between px-3 mb-2">
               <span className="text-[11px] font-bold text-slate-400 dark:text-[#80868b] uppercase tracking-wider">
@@ -585,24 +412,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <CheckSquare className="w-5 h-5 stroke-[2]" />
           <span className="text-[10px] tracking-tight">To-Do</span>
-        </button>
-
-        {/* 4. Gemini */}
-        <button
-          type="button"
-          onClick={() => {
-            onChangeTab('gemini');
-            onOpenSlateAi?.();
-          }}
-          title={`Gemini (${chatSessions.length} chats)`}
-          className={`w-14 py-2 rounded-2xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer google-btn-press ${
-            activeTab === 'gemini'
-              ? 'bg-[#EBF2FE] dark:bg-[#8ab4f8]/20 text-[#2563EB] dark:text-[#8ab4f8] font-bold shadow-2xs'
-              : 'text-slate-600 dark:text-[#c4c7c5] hover:bg-slate-200/60 dark:hover:bg-[#202123]'
-          }`}
-        >
-          <img src="/gemini-icon.png" alt="Gemini" className="w-5 h-5 object-contain" />
-          <span className="text-[10px] tracking-tight">Gemini</span>
         </button>
 
         {/* Add Class Quick Action */}

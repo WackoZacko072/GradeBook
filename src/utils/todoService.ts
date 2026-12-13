@@ -204,9 +204,13 @@ export async function saveUserTodos(
   if (!userId) return;
 
   try {
-    localStorage.setItem(USER_TODOS_PREFIX + userId, JSON.stringify(todos));
+    const serialized = JSON.stringify(todos);
+    localStorage.setItem(USER_TODOS_PREFIX + userId, serialized);
+    localStorage.setItem(GUEST_TODOS_KEY, serialized);
     if (listsToAlsoSync) {
-      localStorage.setItem(USER_TODO_LISTS_PREFIX + userId, JSON.stringify(listsToAlsoSync));
+      const listsSerialized = JSON.stringify(listsToAlsoSync);
+      localStorage.setItem(USER_TODO_LISTS_PREFIX + userId, listsSerialized);
+      localStorage.setItem(GUEST_TODO_LISTS_KEY, listsSerialized);
     }
   } catch (err) {
     console.warn('Failed to cache user todos:', err);
@@ -224,15 +228,17 @@ export async function saveUserTodos(
       payload.todoLists = sanitizeForFirestore(listsToAlsoSync);
     }
 
-    const snap = await getDoc(userDocRef);
-    if (snap.exists()) {
+    try {
       await setDoc(userDocRef, payload, { merge: true });
-    } else {
-      await setDoc(userDocRef, {
-        classes: [],
-        ...payload,
-        createdAt: Date.now(),
-      });
+    } catch {
+      const snap = await getDoc(userDocRef);
+      if (!snap.exists()) {
+        await setDoc(userDocRef, {
+          classes: [],
+          ...payload,
+          createdAt: Date.now(),
+        });
+      }
     }
   } catch (err) {
     console.warn('Failed to sync user todos to Firestore:', err);

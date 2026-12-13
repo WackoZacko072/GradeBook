@@ -7,6 +7,7 @@ export interface UserSettings {
   theme?: 'light' | 'dark';
   viewMode?: 'grid' | 'list';
   todoViewMode?: 'grid' | 'list';
+  autoDeleteCompletedTodos?: boolean;
   sidebarCollapsed?: 'expanded' | 'collapsed';
   updatedAt?: number;
 }
