@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Check,
   Plus,
@@ -18,7 +18,6 @@ interface TodoViewProps {
   lists: TodoList[];
   todos: TodoItem[];
   viewMode?: 'grid' | 'list';
-  autoDeleteCompletedTodos?: boolean;
   onAddList: (list: TodoList) => void;
   onUpdateList?: (list: TodoList) => void;
   onDeleteList: (listId: string) => void;
@@ -73,7 +72,6 @@ export const TodoView: React.FC<TodoViewProps> = ({
   lists,
   todos,
   viewMode = 'grid',
-  autoDeleteCompletedTodos = true,
   onAddList,
   onUpdateList,
   onDeleteList,
@@ -101,25 +99,6 @@ export const TodoView: React.FC<TodoViewProps> = ({
   const [quickEditTodoTitle, setQuickEditTodoTitle] = useState('');
   const [editingListId, setEditingListId] = useState<string | null>(null);
   const [editingListTitle, setEditingListTitle] = useState('');
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  const hasCompletedTodos = autoDeleteCompletedTodos && todos.some((t) => t.completed);
-
-  useEffect(() => {
-    if (!hasCompletedTodos) return;
-    setNowMs(Date.now());
-    const interval = window.setInterval(() => {
-      setNowMs(Date.now());
-    }, 500);
-    return () => window.clearInterval(interval);
-  }, [hasCompletedTodos]);
-
-  const getSecondsUntilDelete = (todo: TodoItem): number | null => {
-    if (!autoDeleteCompletedTodos || !todo.completed) return null;
-    const completedAt = todo.completedAt ?? nowMs;
-    const remainingMs = Math.max(0, 10000 - (nowMs - completedAt));
-    return Math.max(1, Math.ceil(remainingMs / 1000));
-  };
 
   // Add To-Do List form state
   const [isAddingList, setIsAddingList] = useState(false);
@@ -916,11 +895,6 @@ export const TodoView: React.FC<TodoViewProps> = ({
                             >
                               {todo.title}
                             </p>
-                            {todo.completed && autoDeleteCompletedTodos && (
-                              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
-                                Deleting in {getSecondsUntilDelete(todo)}s
-                              </span>
-                            )}
                           </div>
                         )}
                       </div>
@@ -1311,29 +1285,22 @@ export const TodoView: React.FC<TodoViewProps> = ({
                               </p>
                             )}
 
-                            {!isEditing && (dueInfo || todo.completed) && (
+                            {!isEditing && dueInfo && (
                               <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                {dueInfo && (
-                                  <span
-                                    className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
-                                      todo.completed
-                                        ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
-                                        : dueInfo.isOverdue
-                                        ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
-                                        : dueInfo.isToday
-                                        ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
-                                        : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
-                                    }`}
-                                  >
-                                    <Calendar className="w-2.5 h-2.5" />
-                                    {dueInfo.text}
-                                  </span>
-                                )}
-                                {todo.completed && autoDeleteCompletedTodos && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/40 text-rose-500 dark:text-rose-400">
-                                    Deleting in {getSecondsUntilDelete(todo)}s
-                                  </span>
-                                )}
+                                <span
+                                  className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${
+                                    todo.completed
+                                      ? 'bg-slate-100 dark:bg-[#202123] text-slate-400 dark:text-[#80868b]'
+                                      : dueInfo.isOverdue
+                                      ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400'
+                                      : dueInfo.isToday
+                                      ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-[#8ab4f8]'
+                                      : 'bg-slate-100 dark:bg-[#26282a] text-slate-600 dark:text-[#c4c7c5]'
+                                  }`}
+                                >
+                                  <Calendar className="w-2.5 h-2.5" />
+                                  {dueInfo.text}
+                                </span>
                               </div>
                             )}
                           </div>

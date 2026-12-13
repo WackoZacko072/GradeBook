@@ -315,7 +315,7 @@ export const App: React.FC = () => {
     }
   }, [selectedClassId, selectedNoteId, activeTab]);
 
-  // Auto-delete completed To-Do items 10 seconds after being checked off (when enabled in Settings)
+  // Auto-delete completed To-Do items after a few seconds (when enabled in Settings)
   useEffect(() => {
     if (!autoDeleteCompletedTodos) return;
 
@@ -341,7 +341,7 @@ export const App: React.FC = () => {
 
     for (const todo of completedTodos) {
       const completedAt = todo.completedAt ?? now;
-      const remaining = 10000 - (now - completedAt);
+      const remaining = 3000 - (now - completedAt);
       if (remaining <= 0) {
         expiredIds.add(todo.id);
       } else {
@@ -639,7 +639,6 @@ export const App: React.FC = () => {
                   lists={todoLists}
                   todos={todos}
                   viewMode={todoViewMode}
-                  autoDeleteCompletedTodos={autoDeleteCompletedTodos}
                   onAddList={handleAddTodoList}
                   onUpdateList={handleUpdateTodoList}
                   onDeleteList={handleDeleteTodoList}

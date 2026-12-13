@@ -580,18 +580,18 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Google Apps Popover Container */}
               {isAppsMenuOpen && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-[336px] bg-[#282a2d] text-white rounded-[28px] shadow-2xl border border-white/10 p-3 z-50 animate-fade-scale overflow-hidden select-none">
-                  {/* Top "Your favorites" elevated dark container matching Google UI */}
-                  <div className="bg-[#1b1c1e] rounded-[22px] p-3.5 mb-2 border border-white/5">
+                <div className="absolute right-0 mt-2 w-80 sm:w-[336px] bg-[#e9eef6] dark:bg-[#282a2d] text-slate-900 dark:text-white rounded-[28px] shadow-2xl border border-slate-200/80 dark:border-white/10 p-3 z-50 animate-fade-scale overflow-hidden select-none">
+                  {/* Top "Your favorites" elevated container matching Google UI */}
+                  <div className="bg-white dark:bg-[#1b1c1e] rounded-[22px] p-3.5 mb-2 border border-slate-200/60 dark:border-white/5">
                     <div className="flex items-center justify-between mb-3 px-1">
-                      <span className="text-sm font-medium text-[#e3e3e3]" style={{ fontFamily: "'Google Sans', Roboto, sans-serif" }}>
+                      <span className="text-sm font-medium text-slate-800 dark:text-[#e3e3e3]" style={{ fontFamily: "'Google Sans', Roboto, sans-serif" }}>
                         Your favorites
                       </span>
                       <a
                         href="https://about.google/products/"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-12 h-8 rounded-full bg-[#3c4043] hover:bg-[#4a4e52] flex items-center justify-center text-[#e3e3e3] transition-colors cursor-pointer"
+                        className="w-12 h-8 rounded-full bg-slate-100 dark:bg-[#3c4043] hover:bg-slate-200 dark:hover:bg-[#4a4e52] flex items-center justify-center text-slate-700 dark:text-[#e3e3e3] transition-colors cursor-pointer"
                         title="Edit favorites"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -605,16 +605,16 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://myaccount.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
-                        <div className="w-10 h-10 rounded-full bg-black border border-white/10 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
+                        <div className="w-10 h-10 rounded-full bg-slate-100 dark:bg-black border border-slate-200 dark:border-white/10 flex items-center justify-center overflow-hidden group-hover:scale-105 transition-transform">
                           {user?.photoURL ? (
                             <img src={user.photoURL} alt="Account" className="w-full h-full object-cover" />
                           ) : (
-                            <User className="w-5 h-5 text-slate-300" />
+                            <User className="w-5 h-5 text-slate-500 dark:text-slate-300" />
                           )}
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Account
                         </span>
                       </a>
@@ -624,7 +624,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://drive.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -669,7 +669,7 @@ export const Header: React.FC<HeaderProps> = ({
                             </g>
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Drive
                         </span>
                       </a>
@@ -679,7 +679,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://mail.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -719,7 +719,7 @@ export const Header: React.FC<HeaderProps> = ({
                             />
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Gmail
                         </span>
                       </a>
@@ -729,7 +729,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://youtube.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -740,7 +740,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <path fill="#FFFFFF" d="M20 30.2V17.8L30.8 24 20 30.2z" />
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           YouTube
                         </span>
                       </a>
@@ -750,7 +750,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://gemini.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -785,7 +785,7 @@ export const Header: React.FC<HeaderProps> = ({
                             />
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Gemini
                         </span>
                       </a>
@@ -795,7 +795,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://maps.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -824,7 +824,7 @@ export const Header: React.FC<HeaderProps> = ({
                             />
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Maps
                         </span>
                       </a>
@@ -834,7 +834,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 24 24" className="w-8 h-8">
@@ -871,7 +871,7 @@ export const Header: React.FC<HeaderProps> = ({
                             </g>
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Search
                         </span>
                       </a>
@@ -881,7 +881,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://calendar.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -912,7 +912,7 @@ export const Header: React.FC<HeaderProps> = ({
                             </text>
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           Calendar
                         </span>
                       </a>
@@ -922,7 +922,7 @@ export const Header: React.FC<HeaderProps> = ({
                         href="https://news.google.com"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                        className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                       >
                         <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                           <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -968,7 +968,7 @@ export const Header: React.FC<HeaderProps> = ({
                             <rect x="24.5" y="32" width="10" height="2.4" rx="1.2" fill="#ffffff" />
                           </svg>
                         </div>
-                        <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                        <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                           News
                         </span>
                       </a>
@@ -982,7 +982,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://photos.google.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1017,7 +1017,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <path fill="url(#gg-photos-left)" d="M4 24c0-5.5 4.5-10 10-10s10 4.5 10 10H4z" />
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Photos
                       </span>
                     </a>
@@ -1027,7 +1027,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://meet.google.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1052,7 +1052,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <circle cx="12" cy="31.5" r="3" fill="#ffffff" />
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Meet
                       </span>
                     </a>
@@ -1062,7 +1062,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://translate.google.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1093,7 +1093,7 @@ export const Header: React.FC<HeaderProps> = ({
                           </text>
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Translate
                       </span>
                     </a>
@@ -1103,7 +1103,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://docs.google.com/videos"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1123,7 +1123,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <path fill="#ffffff" d="M24 18.5v11l8.5-5.5-8.5-5.5z" />
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Vids
                       </span>
                     </a>
@@ -1133,7 +1133,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://sheets.google.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1153,7 +1153,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <rect x="12.5" y="13" width="3" height="17" rx="1.5" fill="#ffffff" />
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Sheets
                       </span>
                     </a>
@@ -1163,7 +1163,7 @@ export const Header: React.FC<HeaderProps> = ({
                       href="https://docs.google.com"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-white/10 transition-colors group cursor-pointer"
+                      className="flex flex-col items-center justify-center p-2 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-white/10 transition-colors group cursor-pointer"
                     >
                       <div className="w-10 h-10 flex items-center justify-center group-hover:scale-105 transition-transform">
                         <svg viewBox="0 0 48 48" className="w-9 h-9">
@@ -1184,7 +1184,7 @@ export const Header: React.FC<HeaderProps> = ({
                           <rect x="15" y="34.5" width="10" height="3" rx="1.5" fill="#ffffff" />
                         </svg>
                       </div>
-                      <span className="text-xs text-[#e8eaed] mt-1.5 font-normal truncate">
+                      <span className="text-xs text-slate-800 dark:text-[#e8eaed] mt-1.5 font-normal truncate">
                         Docs
                       </span>
                     </a>
@@ -1194,7 +1194,7 @@ export const Header: React.FC<HeaderProps> = ({
                     href="https://about.google/products/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="block text-center py-2 text-xs font-medium text-blue-400 hover:text-blue-300 hover:bg-white/5 rounded-xl transition-colors mt-1"
+                    className="block text-center py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:bg-slate-200/60 dark:hover:bg-white/5 rounded-xl transition-colors mt-1"
                   >
                     More from Google
                   </a>
